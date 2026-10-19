@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Рекомп-дневник</title>
+<style>
+/* Fonts are bundled with the app so it works offline */
+@font-face{font-family:"Manrope";font-style:normal;font-display:swap;font-weight:200 800;src:url(fonts/manrope-cyrillic-wght-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Manrope";font-style:normal;font-display:swap;font-weight:200 800;src:url(fonts/manrope-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Unbounded";font-style:normal;font-display:swap;font-weight:200 900;src:url(fonts/unbounded-cyrillic-wght-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Unbounded";font-style:normal;font-display:swap;font-weight:200 900;src:url(fonts/unbounded-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+html,body{margin:0}
+:root{color-scheme:light}
+img{max-width:100%}
+[hidden]{display:none!important}
+/* Layout: one-column phone logbook, four screens behind a fixed bottom tab bar; cards only for summaries, lists stay flat */
+:root{
+  --bg:#eceff3; --surface:#ffffff; --sunk:#f3f5f8; --ink:#121821; --muted:#5a6474; --line:#d6dce4;
+  --accent:#2446d8; --accent-ink:#ffffff; --accent-soft:#e2e7fb;
+  --protein:#d0453a; --fat:#bf8210; --carb:#14897a; --water:#1670aa; --water-ink:#ffffff;
+  --good:#1b7a45; --good-soft:#ddf1e4; --warn:#b0460f; --warn-soft:#fbe7da;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:16px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1116; --surface:#161c24; --sunk:#1c232d; --ink:#e7ecf2; --muted:#94a0b0; --line:#2a333f;
+  --accent:#7d97ff; --accent-ink:#0d1116; --accent-soft:#1e2948;
+  --protein:#f0695b; --fat:#e8ae48; --carb:#3cc1ad; --water:#5bb8ef; --water-ink:#0d1116;
+  --good:#52c486; --good-soft:#15301f; --warn:#f08b52; --warn-soft:#3a2317; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1116; --surface:#161c24; --sunk:#1c232d; --ink:#e7ecf2; --muted:#94a0b0; --line:#2a333f;
+  --accent:#7d97ff; --accent-ink:#0d1116; --accent-soft:#1e2948;
+  --protein:#f0695b; --fat:#e8ae48; --carb:#3cc1ad; --water:#5bb8ef; --water-ink:#0d1116;
+  --good:#52c486; --good-soft:#15301f; --warn:#f08b52; --warn-soft:#3a2317; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body.noscroll{overflow:hidden}
+.wrap{max-width:540px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 92px;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:600;font-size:15px;letter-spacing:.01em}
+h3{font-size:15px;font-weight:700}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.note{font-size:13px;color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 14px;font-weight:700;font-size:15px;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:18px;height:18px;flex:none}
+.mini{border:0;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;border-radius:999px;padding:6px 12px;min-height:32px}
+.icon-btn{border:0;background:transparent;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--sunk)}
+.icon-btn svg{width:18px;height:18px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:64px}
+label.field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* status chip */
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip.good{background:var(--good-soft);color:var(--good)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.accent{background:var(--accent-soft);color:var(--accent)}
+
+/* day header */
+.dayhead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
+.dayhead .icon-btn{width:44px;height:44px;background:var(--surface);border:1px solid var(--line)}
+.dayhead .icon-btn:disabled{opacity:.35}
+.dayhead .mid{text-align:center}
+.dayhead .date{font-family:var(--f-display);font-weight:600;font-size:19px}
+
+/* summary */
+.summary{display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:center}
+.ring-wrap{position:relative;width:132px;height:132px}
+.ring{width:100%;height:100%}
+.ring-bg{fill:none;stroke:var(--sunk);stroke-width:11}
+.ring-fg{fill:none;stroke:var(--accent);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .5s ease}
+.ring-fg.over{stroke:var(--warn)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-center .big{font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.ring-center .small{font-size:11px;color:var(--muted);font-weight:600;max-width:90px;line-height:1.25;margin-top:2px}
+.kv{margin:0;display:flex;flex-direction:column;gap:6px}
+.kv div{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.macros{display:flex;flex-direction:column;gap:10px}
+.macro-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;gap:8px}
+.macro-top .lbl{display:flex;align-items:center;gap:7px;font-weight:600}
+.macro-top .lbl i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.macro-top b{font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:99px;transition:width .4s ease}
+
+/* balance */
+.bal{display:flex;flex-direction:column;gap:0}
+.bal-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.bal-row:last-child{border-bottom:0}
+.bal-row .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bal-row.total{font-weight:700}
+.steps-in{display:flex;align-items:center;gap:8px}
+.steps-in input{width:96px;padding:6px 10px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* actions */
+.addbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* water */
+.glasses{display:grid;grid-template-columns:repeat(var(--cols,10),minmax(0,1fr));gap:4px}
+.glass{border:0;background:transparent;padding:2px;border-radius:8px;display:grid;place-items:center;min-height:42px}
+.glass:hover{background:var(--sunk)}
+.glass svg{width:100%;max-width:28px;height:auto}
+.glass .g-out{fill:none;stroke:var(--line);stroke-width:1.8;stroke-linejoin:round}
+.glass .g-in{fill:var(--water);opacity:0;transition:opacity .2s ease}
+.glass.on .g-out{stroke:var(--water)}
+.glass.on .g-in{opacity:1}
+.water-btns{display:grid;grid-template-columns:52px 1fr;gap:10px}
+.btn.water{background:var(--water);border-color:var(--water);color:var(--water-ink)}
+.chip.water{background:var(--sunk);color:var(--water)}
+
+/* meals */
+.meal{display:flex;flex-direction:column;gap:2px}
+.meal header{display:flex;align-items:center;gap:10px;padding:4px 2px 8px}
+.meal header h3{flex:1}
+.meal-kcal{font-size:13px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.foods{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.foods li{display:flex;align-items:center;gap:10px;padding:10px 6px 10px 14px;border-bottom:1px solid var(--line)}
+.foods li:last-child{border-bottom:0}
+.fi-main{flex:1;min-width:0}
+.fi-name{font-weight:600;overflow-wrap:anywhere}
+.fi-meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fi-kcal{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meal-empty{padding:12px 14px;font-size:13px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px}
+
+/* week & calendar */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:600}
+.wd .dot{width:100%;max-width:38px;aspect-ratio:1;border-radius:10px;background:var(--sunk);display:grid;place-items:center;color:var(--accent-ink)}
+.wd .dot.on{background:var(--accent)}
+.wd .dot.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.wd .dot svg{width:16px;height:16px}
+.big-stat{font-family:var(--f-display);font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.cal-head{display:flex;align-items:center;justify-content:space-between}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .h{font-size:11px;font-weight:700;color:var(--muted);padding:4px 0;letter-spacing:.04em}
+.cal button{border:0;background:transparent;aspect-ratio:1;max-width:100%;border-radius:10px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;position:relative}
+.cal button:hover:not(:disabled){background:var(--sunk)}
+.cal button.wk{background:var(--accent);color:var(--accent-ink)}
+.cal button.food:not(.wk)::after{content:"";position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--muted)}
+.cal button.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cal button.sel:not(.wk){background:var(--accent-soft);color:var(--accent)}
+.cal button:disabled{color:var(--line);cursor:default}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.wlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.wlist li{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.wlist li:last-child{border-bottom:0}
+.wtag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.wnotes{font-size:13px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--sunk);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.stat .v{font-family:var(--f-display);font-weight:600;font-size:18px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:12px;color:var(--muted)}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-family:var(--f-body);font-size:11px;fill:var(--muted)}
+.chart .lbl{font-weight:700;fill:var(--ink);font-size:12px}
+.empty{padding:14px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--muted);background:var(--sunk)}
+
+/* goals */
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
+.okbox{background:var(--good-soft);color:var(--good);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
+.out{background:var(--sunk);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+/* nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav.tabs .in{max-width:540px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+nav.tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;font-size:11px;font-weight:700;color:var(--muted);min-height:52px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+
+/* sheet */
+.backdrop{position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;
+  padding:14px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sunk);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:9px 4px;font-weight:700;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:18px;color:var(--muted);font-size:14px}
+.drop img{max-height:220px;border-radius:10px;object-fit:cover}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick label{position:relative;overflow:hidden}
+.pick input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.res{display:flex;flex-direction:column;gap:10px}
+.res-item{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.res-item .top{display:flex;gap:10px;align-items:center}
+.res-item .top input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.res-item .nums{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.res-item .nums label{font-size:11px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:3px;min-width:0}
+.res-item .nums input{padding:7px 6px;font-size:15px;text-align:center}
+.plist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;max-height:280px;overflow-y:auto}
+.plist button{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;padding:10px 12px;display:flex;justify-content:space-between;gap:10px}
+.plist li:last-child button{border-bottom:0}
+.plist button:hover,.plist button[aria-pressed="true"]{background:var(--accent-soft)}
+.plist .pk{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--sunk);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selbox{background:var(--accent-soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* toast */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast button{border:0;background:transparent;color:var(--bg);font-weight:800;text-decoration:underline;padding:4px}
+
+@media (max-width:380px){
+  .summary{grid-template-columns:1fr;justify-items:center}
+  .summary .kv{width:100%}
+  .res-item .nums{grid-template-columns:repeat(3,1fr)}
+}
+/* app-only: setup card, steps, reminders */
+.setup-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px dashed var(--line)}
+.setup-row:first-of-type{border-top:0}
+.setup-row .txt{flex:1;min-width:0}
+.setup-row .btn{flex:none}
+.steps-connect{display:flex;flex-direction:column;gap:6px;padding-top:4px}
+.rem-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rem{display:grid;grid-template-columns:26px 96px minmax(0,1fr) 36px;gap:8px;align-items:center}
+.rem input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);margin:0}
+.rem input[type=time]{padding:8px 6px;font-variant-numeric:tabular-nums}
+.rem input[type=text]{padding:8px 10px}
+.rem.off input[type=time],.rem.off input[type=text]{opacity:.5}
+.rem-actions{display:grid;grid-template-columns:auto 1fr;gap:10px}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ===== TODAY ===== -->
+  <section id="view-today" style="display:flex;flex-direction:column;gap:14px">
+    <div class="dayhead">
+      <button class="icon-btn" data-act="prev-day" aria-label="Предыдущий день"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="mid">
+        <div class="eyebrow" id="day-label">Сегодня</div>
+        <div class="date" id="day-date">—</div>
+      </div>
+      <button class="icon-btn" data-act="next-day" id="next-day" aria-label="Следующий день"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+    </div>
+
+    <div class="card" id="setup-card" hidden>
+      <div class="row between"><h2>Настрой приложение</h2><button class="mini" data-act="setup-hide">Скрыть</button></div>
+      <div>
+        <div class="setup-row" id="setup-steps">
+          <div class="txt"><b>Шаги без ручного ввода</b><p class="note">Приложение будет само брать шаги из Health Connect.</p></div>
+          <button class="btn primary" data-act="connect-steps" id="setup-steps-btn">Подключить</button>
+        </div>
+        <div class="setup-row" id="setup-notif">
+          <div class="txt"><b>Напоминания о еде и воде</b><p class="note" id="setup-notif-note">Уведомления в выбранное время.</p></div>
+          <button class="btn primary" data-act="notif-allow">Разрешить</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h2>Калории</h2><span class="chip" id="store-chip">Загружаю дневник…</span></div>
+      <div class="summary" id="summary"></div>
+      <div class="macros" id="macros"></div>
+    </div>
+
+    <div class="addbar">
+      <button class="btn primary" data-act="add-food" data-panel="photo" id="add-photo-btn"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>По фото</button>
+      <button class="btn" data-act="add-food" data-panel="list"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Добавить еду</button>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h2>Вода</h2><span class="chip water num" id="water-chip">0 из 2,5 л</span></div>
+      <div class="glasses" id="glasses" role="group" aria-label="Стаканы воды за день"></div>
+      <div class="water-btns">
+        <button class="btn" data-act="water-minus" aria-label="Убрать один стакан"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button class="btn water" data-act="water-plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Стакан воды · 250 мл</button>
+      </div>
+    </div>
+
+    <div id="meals" style="display:flex;flex-direction:column;gap:16px"></div>
+
+    <div class="card">
+      <div class="row between"><h2>Энергобаланс</h2><span class="chip" id="bal-chip">—</span></div>
+      <div class="bal">
+        <div class="bal-row"><span>Базовый расход <span class="muted">(обмен + быт)</span></span><span class="v" id="bal-base">—</span></div>
+        <div class="bal-row">
+          <label class="steps-in" for="steps-input">Шаги <input id="steps-input" type="number" inputmode="numeric" min="0" max="60000" placeholder="0"><span class="chip good" id="steps-auto" hidden>авто</span></label>
+          <span class="v" id="bal-steps">0</span>
+        </div>
+        <div class="steps-connect" id="steps-connect" hidden>
+          <button class="btn" data-act="connect-steps" id="steps-connect-btn">Подключить шаги из Health Connect</button>
+        </div>
+        <div class="bal-row"><span id="bal-wk-label">Тренировка</span><span class="v" id="bal-wk">0</span></div>
+        <div class="bal-row total"><span>Расход за день ≈</span><span class="v" id="bal-total">—</span></div>
+        <div class="bal-row"><span>Съедено</span><span class="v" id="bal-eaten">0</span></div>
+      </div>
+      <p class="note" id="steps-note">Шаги смотри вечером в шагомере телефона (Google Fit, Samsung Health или Mi Fitness) и вписывай сюда.</p>
+      <p class="note">Расход — примерная оценка по формуле Миффлина–Сан Жеора. Для рекомпозиции хороший итог дня — от −200 до −500 ккал. Больший дефицит в твоём возрасте мешает росту мышц.</p>
+    </div>
+  </section>
+
+  <!-- ===== WORKOUTS ===== -->
+  <section id="view-workouts" hidden style="display:flex;flex-direction:column;gap:14px">
+    <h1 style="font-family:var(--f-display);font-size:22px;font-weight:600">Тренировки</h1>
+
+    <div class="card">
+      <div class="row between">
+        <div>
+          <div class="eyebrow">Эта неделя</div>
+          <div class="row" style="gap:8px;align-items:baseline;margin-top:4px"><span class="big-stat" id="wk-count">0</span><span class="muted" id="wk-of">из 3</span></div>
+        </div>
+        <span class="chip" id="wk-streak">—</span>
+      </div>
+      <div class="week" id="week"></div>
+    </div>
+
+    <div class="card">
+      <div class="cal-head">
+        <button class="icon-btn" data-act="cal-prev" aria-label="Предыдущий месяц"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <h2 id="cal-title">—</h2>
+        <button class="icon-btn" data-act="cal-next" id="cal-next" aria-label="Следующий месяц"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Тренировка</span><span><i style="background:var(--muted);border-radius:50%;width:6px;height:6px"></i>Есть записи еды</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Записать тренировку</h2>
+      <div class="grid2">
+        <label class="field">Дата<input type="date" id="w-date"></label>
+        <label class="field">Тип
+          <select id="w-type">
+            <option value="strength">Силовая</option>
+            <option value="cardio">Кардио</option>
+            <option value="sport">Игровой спорт</option>
+            <option value="other">Другое</option>
+          </select>
+        </label>
+        <label class="field">Длительность, мин<input type="number" inputmode="numeric" id="w-min" min="1" max="400" value="60"></label>
+        <label class="field">Сожжено, ккал<input type="number" inputmode="numeric" id="w-kcal" min="0" max="3000" placeholder="авто"></label>
+      </div>
+      <label class="field">Упражнения и веса
+        <textarea id="w-notes" placeholder="Жим лёжа 4×8 × 60 кг&#10;Присед 4×6 × 80 кг&#10;Подтягивания 3×10"></textarea>
+      </label>
+      <button class="btn primary" data-act="save-workout">Сохранить тренировку</button>
+      <p class="note" id="w-hint">Если не знаешь, сколько сжёг, оставь поле пустым — посчитаю по длительности и твоему весу.</p>
+    </div>
+
+    <div class="card">
+      <h2>История</h2>
+      <ul class="wlist" id="wlist"></ul>
+    </div>
+  </section>
+
+  <!-- ===== PROGRESS ===== -->
+  <section id="view-progress" hidden style="display:flex;flex-direction:column;gap:14px">
+    <h1 style="font-family:var(--f-display);font-size:22px;font-weight:600">Прогресс</h1>
+
+    <div class="card">
+      <div class="row between"><h2>Последние 7 дней</h2><span class="chip" id="avg-chip">—</span></div>
+      <div class="stats" id="avg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Вес и талия</h2>
+      <div id="body-sum"></div>
+      <div id="chart-weight"></div>
+      <div id="chart-waist"></div>
+      <div class="grid3">
+        <label class="field">Дата<input type="date" id="b-date"></label>
+        <label class="field">Вес, кг<input type="number" inputmode="decimal" step="0.1" id="b-weight" placeholder="84,0"></label>
+        <label class="field">Талия, см<input type="number" inputmode="decimal" step="0.5" id="b-waist" placeholder="80"></label>
+      </div>
+      <button class="btn primary" data-act="save-body">Записать замер</button>
+      <p class="note">Взвешивайся утром натощак 1–2 раза в неделю, талию мерь на уровне пупка. Если вес стоит, а талия уменьшается и силовые растут — рекомпозиция идёт как надо.</p>
+      <ul class="wlist" id="body-list"></ul>
+    </div>
+  </section>
+
+  <!-- ===== GOALS ===== -->
+  <section id="view-goals" hidden style="display:flex;flex-direction:column;gap:14px">
+    <h1 style="font-family:var(--f-display);font-size:22px;font-weight:600">Цели</h1>
+
+    <div class="card">
+      <h2>Твои данные</h2>
+      <div class="grid2">
+        <label class="field">Возраст<input type="number" inputmode="numeric" id="g-age" min="12" max="90"></label>
+        <label class="field">Пол
+          <select id="g-sex"><option value="m">Мужской</option><option value="f">Женский</option></select>
+        </label>
+        <label class="field">Рост, см<input type="number" inputmode="numeric" id="g-height" min="120" max="230"></label>
+        <label class="field">Вес, кг<input type="number" inputmode="decimal" step="0.1" id="g-weight" min="30" max="250"></label>
+      </div>
+      <div id="g-info" class="note"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h2>Дневная норма</h2><button class="mini" data-act="auto-goals">Рассчитать</button></div>
+      <div class="grid2">
+        <label class="field">Калории, ккал<input type="number" inputmode="numeric" id="g-kcal" min="1200" max="6000"></label>
+        <label class="field">Белки, г<input type="number" inputmode="numeric" id="g-protein" min="30" max="400"></label>
+        <label class="field">Жиры, г<input type="number" inputmode="numeric" id="g-fat" min="20" max="300"></label>
+        <div class="field">Углеводы, г<div class="out" id="g-carbs">—</div></div>
+      </div>
+      <label class="field">Вода, стаканов по 250 мл в день<input type="number" inputmode="numeric" id="g-water" min="4" max="20"></label>
+      <div id="g-warn"></div>
+      <p class="note">Углеводы считаются сами: то, что остаётся от калорий после белков (4 ккал/г) и жиров (9 ккал/г).</p>
+      <button class="btn primary" data-act="save-goals">Сохранить</button>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h2>Напоминания</h2><span class="chip" id="rem-chip" hidden>—</span></div>
+      <p class="note" id="rem-web">Каждый день календарь телефона присылает уведомления: 7:30 завтрак, 10:30 вода, 13:00 обед, 16:30 перекус, 19:30 ужин, 21:30 вода. Чтобы поменять время или выключить напоминание, открой это событие в календаре.</p>
+      <div id="rem-app" hidden style="display:flex;flex-direction:column;gap:12px">
+        <div class="warnbox row between" id="rem-perm" hidden><span>Уведомления выключены, напоминания не придут.</span><button class="mini" data-act="notif-allow">Разрешить</button></div>
+        <ul class="rem-list" id="rem-list"></ul>
+        <div class="rem-actions">
+          <button class="btn" data-act="rem-add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ещё</button>
+          <button class="btn primary" data-act="rem-save">Сохранить напоминания</button>
+        </div>
+        <p class="note">Напоминания приходят каждый день, даже когда приложение закрыто. Галочка включает или выключает напоминание.</p>
+      </div>
+    </div>
+
+    <p class="note" id="store-note" style="padding:0 2px"></p>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="Разделы">
+  <div class="in">
+    <button data-act="tab" data-tab="today" aria-current="page"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg>Еда</button>
+    <button data-act="tab" data-tab="workouts"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>Тренировки</button>
+    <button data-act="tab" data-tab="progress"><svg class="i" viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg>Прогресс</button>
+    <button data-act="tab" data-tab="goals"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>Цели</button>
+  </div>
+</nav>
+
+<!-- add-food sheet -->
+<div class="backdrop" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="grab"></div>
+    <div class="row between">
+      <h2 id="sheet-title">Добавить еду</h2>
+      <button class="icon-btn" data-act="close-sheet" aria-label="Закрыть"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <label class="field">Приём пищи
+      <select id="sheet-meal">
+        <option value="breakfast">Завтрак</option><option value="lunch">Обед</option><option value="dinner">Ужин</option><option value="snack">Перекусы</option>
+      </select>
+    </label>
+    <div class="seg" role="group" aria-label="Способ">
+      <button data-act="panel" data-panel="photo" id="seg-photo">По фото</button>
+      <button data-act="panel" data-panel="list">Продукты</button>
+      <button data-act="panel" data-panel="manual">Вручную</button>
+    </div>
+
+    <div id="panel-photo" style="display:flex;flex-direction:column;gap:12px">
+      <div class="drop" id="drop">
+        <img id="photo-preview" alt="Фото еды" hidden>
+        <span id="drop-text">Сфотографируй тарелку сверху, при хорошем свете. Вилка или ладонь рядом помогут оценить размер порции.</span>
+      </div>
+      <div class="pick">
+        <label class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Камера<input type="file" id="photo-cam" accept="image/*" capture="environment"></label>
+        <label class="btn"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/></svg>Галерея<input type="file" id="photo-gal" accept="image/*"></label>
+      </div>
+      <label class="field">Уточнение (необязательно)
+        <input type="text" id="photo-hint" placeholder="например: рис 200 г, курица жареная на масле" maxlength="200">
+      </label>
+      <div class="row">
+        <button class="btn primary" style="flex:1" data-act="analyze" id="analyze-btn" disabled>Оценить калории</button>
+        <button class="btn" data-act="stop-analyze" id="stop-btn" hidden>Стоп</button>
+      </div>
+      <div class="row note" id="photo-status" hidden></div>
+      <div class="res" id="photo-res"></div>
+    </div>
+
+    <div id="panel-list" hidden style="display:flex;flex-direction:column;gap:12px">
+      <div id="recent-wrap" hidden>
+        <div class="eyebrow" style="margin-bottom:8px">Недавние — одним нажатием</div>
+        <div class="chips" id="recent"></div>
+      </div>
+      <input type="search" id="food-search" placeholder="Поиск: гречка, яйцо, творог…" aria-label="Поиск продукта">
+      <div class="selbox" id="selbox" hidden>
+        <div class="row between"><b id="sel-name">—</b><span class="pk num" id="sel-per"></span></div>
+        <div class="grid2">
+          <label class="field">Порция, г<input type="number" inputmode="decimal" id="sel-grams" min="1" max="3000"></label>
+          <div class="field">Получится<div class="out" id="sel-out">—</div></div>
+        </div>
+        <button class="btn primary" data-act="add-preset">Добавить</button>
+      </div>
+      <ul class="plist" id="plist"></ul>
+      <p class="note">Значения на 100 г, усреднённые. Если ешь упаковочный продукт — точнее взять цифры с этикетки во вкладке «Вручную».</p>
+    </div>
+
+    <div id="panel-manual" hidden style="display:flex;flex-direction:column;gap:12px">
+      <label class="field">Название<input type="text" id="m-name" maxlength="80" placeholder="Протеиновый батончик"></label>
+      <div class="grid2">
+        <label class="field">Порция, г<input type="number" inputmode="decimal" id="m-grams" placeholder="60"></label>
+        <label class="field">Калории, ккал<input type="number" inputmode="decimal" id="m-kcal" placeholder="авто из БЖУ"></label>
+      </div>
+      <div class="grid3">
+        <label class="field">Белки, г<input type="number" inputmode="decimal" id="m-p" placeholder="0"></label>
+        <label class="field">Жиры, г<input type="number" inputmode="decimal" id="m-f" placeholder="0"></label>
+        <label class="field">Углев., г<input type="number" inputmode="decimal" id="m-c" placeholder="0"></label>
+      </div>
+      <p class="note">Указывай цифры на всю порцию, а не на 100 г.</p>
+      <button class="btn primary" data-act="add-manual">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="toast-msg"></span><button id="toast-undo" hidden>Вернуть</button></div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n||0).toLocaleString('ru-RU');
+const fmt1=n=>(Math.round((n||0)*10)/10).toLocaleString('ru-RU');
+const num=v=>{const x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:0};
+const rid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return dstr(d)};
+const today=()=>dstr(new Date());
+const clone=o=>JSON.parse(JSON.stringify(o));
+const MON_G=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MON_N=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MON_S=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const WD=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const WDS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fmtDate=s=>{const d=parseD(s);return d.getDate()+' '+MON_G[d.getMonth()]};
+const fmtShort=s=>{const d=parseD(s);return d.getDate()+' '+MON_S[d.getMonth()]};
+const mondayOf=s=>{const d=parseD(s);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return dstr(d)};
+
+const MEALS=[['breakfast','Завтрак'],['lunch','Обед'],['dinner','Ужин'],['snack','Перекусы']];
+const TYPES={strength:'Силовая',cardio:'Кардио',sport:'Игровой спорт',other:'Другое'};
+const MET={strength:5,cardio:7,sport:6.5,other:4};
+const DEFAULTS={age:17,sex:'m',height:188,weight:84,kcal:2800,protein:155,fat:80,weeklyGoal:3,waterGoal:10};
+const GLASS='<svg viewBox="0 0 24 32" aria-hidden="true"><path class="g-in" d="M5.2 12h13.6l-1.3 15.2a1.2 1.2 0 0 1-1.2 1.1H7.7a1.2 1.2 0 0 1-1.2-1.1z"/><path class="g-out" d="M3 3h18l-2.1 24.4a2.4 2.4 0 0 1-2.4 2.2H7.5a2.4 2.4 0 0 1-2.4-2.2z"/></svg>';
+const plural=(n,a,b,c)=>{const m10=n%10,m100=n%100;return m10===1&&m100!==11?a:(m10>=2&&m10<=4&&(m100<10||m100>=20))?b:c};
+const litres=n=>(Math.round(n*25)/100).toLocaleString('ru-RU');
+// per 100 g: k kcal, p/f/c grams, g = typical portion
+const PRESETS=[
+ ['Куриная грудка, варёная',165,31,3.6,0,150],['Куриная грудка, жареная',190,30,7,0,150],['Куриное бедро без кожи',180,24,9,0,150],
+ ['Говядина тушёная',232,17,18,0,150],['Фарш говяжий, жареный',250,24,17,0,120],['Свинина, жареная',300,24,22,0,120],
+ ['Лосось',208,20,13,0,120],['Минтай / треска',75,17,0.8,0,150],['Тунец консервированный',116,26,1,0,100],
+ ['Яйцо куриное (1 шт ≈ 55 г)',157,12.7,11.5,0.7,110],['Яичница',196,13.6,15,0.9,110],
+ ['Творог 5%',121,17,5,1.8,200],['Творог 0%',71,16,0.2,1.3,200],['Йогурт греческий 2%',73,10,2,3.6,150],['Кефир 2,5%',53,2.9,2.5,4,250],
+ ['Молоко 2,5%',52,2.8,2.5,4.7,250],['Сыр твёрдый',350,24,27,0,30],['Протеин (сухой порошок)',380,75,5,8,30],
+ ['Рис отварной',130,2.7,0.3,28,200],['Гречка отварная',110,4.2,1.1,21,200],['Макароны отварные',158,5.8,0.9,31,200],
+ ['Овсянка на воде',88,3,1.7,15,250],['Овсянка на молоке',140,5,4.5,20,250],['Овсяные хлопья (сухие)',366,12,6,62,60],
+ ['Картофель отварной',82,2,0.4,17,200],['Картофельное пюре',106,2.5,4.2,14.5,200],['Картофель фри',312,3.4,15,41,120],
+ ['Хлеб белый',265,8,3.2,49,30],['Хлеб ржаной',210,6.5,1.2,40,30],['Лаваш',275,9,1,57,60],
+ ['Банан',89,1.1,0.3,23,120],['Яблоко',52,0.3,0.2,14,180],['Апельсин',43,0.9,0.2,8.5,180],
+ ['Овощной салат без заправки',25,1.2,0.2,4.5,150],['Салат с маслом',95,1.3,8,4.5,150],['Огурцы, помидоры',18,0.8,0.1,3.5,150],
+ ['Арахисовая паста',588,25,50,20,20],['Орехи (микс)',600,18,52,15,30],['Масло растительное',899,0,99.9,0,10],
+ ['Пельмени',275,12,13,28,250],['Шаурма',220,10,10,23,350],['Пицца',265,11,10,33,200],['Бургер',255,13,11,26,220],
+ ['Борщ',50,2.5,2.2,5.5,350],['Шоколад молочный',535,7.6,30,59,25],['Печенье',450,6.5,18,65,40],['Сок',46,0.5,0.1,10.5,250],['Кола',42,0,0,10.6,330]
+].map(a=>({n:a[0],k:a[1],p:a[2],f:a[3],c:a[4],g:a[5]}));
+
+const NATIVE=typeof window.AndroidBridge!=='undefined';
+const DEFAULT_REM=[['07:30','Завтрак + стакан воды'],['10:30','Стакан воды'],['13:00','Обед + стакан воды'],['16:30','Перекус + стакан воды'],['19:30','Ужин + стакан воды'],['21:30','Стакан воды']]
+  .map((a,i)=>({id:'r'+i,time:a[0],text:a[1],on:true}));
+const S={docs:{},sel:today(),tab:'today',loaded:false,mode:'pending',cal:null,panel:'list',preset:null,
+  stepsStatus:'unknown',notif:'unknown',remDraft:null,lastToday:today()};
+let col=null, sampleFn=null, imgLimits=null, photoFile=null, photoCtl=null, photoItems=[];
+
+/* ---------- derived ---------- */
+function settings(){return Object.assign({},DEFAULTS,S.docs.settings||{})}
+function reminders(){const r=settings().reminders;return Array.isArray(r)?r:DEFAULT_REM}
+function bodyEntries(){return ((S.docs.body&&S.docs.body.entries)||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
+function curWeight(){const e=bodyEntries().filter(x=>x.weight>0);return e.length?e[e.length-1].weight:settings().weight}
+function day(date){const d=S.docs['d-'+date];return {foods:(d&&d.foods)||[],steps:(d&&d.steps)||0,workouts:(d&&d.workouts)||[],water:(d&&d.water)||0}}
+function carbsT(s){return Math.max(0,Math.round((s.kcal-s.protein*4-s.fat*9)/4))}
+function bmrOf(s,w){return 10*w+6.25*s.height-5*s.age+(s.sex==='f'?-161:5)}
+function bmr(){return bmrOf(settings(),curWeight())}
+function totals(foods){return foods.reduce((t,f)=>({kcal:t.kcal+num(f.kcal),p:t.p+num(f.p),f:t.f+num(f.f),c:t.c+num(f.c)}),{kcal:0,p:0,f:0,c:0})}
+function stepsKcal(steps){return steps*curWeight()*0.0005}
+function wkKcal(w){return w.kcal>0?w.kcal:Math.round((MET[w.type]||4)*curWeight()*(num(w.min)/60))}
+function expense(date){const d=day(date);const base=bmr()*1.2;const st=stepsKcal(d.steps);const wk=d.workouts.reduce((a,w)=>a+wkKcal(w),0);return {base,st,wk,total:base+st+wk}}
+function dayIds(){return Object.keys(S.docs).filter(k=>k.startsWith('d-')&&S.docs[k]).map(k=>k.slice(2)).sort()}
+
+/* ---------- storage ---------- */
+const writing={}, queued={};
+function setDoc(id,data){
+  if(!S.loaded){toast('Дневник ещё загружается — попробуй через пару секунд');return false}
+  S.docs[id]=data;render();persist(id);return true}
+function setDay(date,d){const empty=!d.foods.length&&!d.steps&&!d.workouts.length&&!d.water;return setDoc('d-'+date,empty?null:d)}
+async function persist(id){
+  if(S.mode==='local'){saveLocal();return}
+  if(S.mode!=='cloud'){return} // will flush after connect
+  if(writing[id]){queued[id]=true;return}
+  writing[id]=true;
+  try{
+    do{queued[id]=false;const data=S.docs[id];
+      if(data==null) await col.doc(id).delete(); else await col.doc(id).set(data);
+    }while(queued[id]);
+  }catch(e){toast(e&&e.code==='quota_exceeded'?'Хранилище заполнено — удали старые записи.':'Не удалось сохранить. Проверь интернет и повтори.')}
+  finally{writing[id]=false}
+}
+const LKEY='recomp-diary-v1';
+function saveLocal(){
+  const o={};for(const k in S.docs){if(S.docs[k]!=null)o[k]=S.docs[k]}
+  const json=JSON.stringify(o);
+  if(NATIVE){
+    let ok=false;try{ok=AndroidBridge.saveData(json)}catch(e){}
+    if(!ok)toast('Не удалось сохранить. Проверь, есть ли свободная память на телефоне.');
+    return;
+  }
+  try{localStorage.setItem(LKEY,json)}catch(e){}
+}
+function goLocal(){
+  S.mode='local';
+  try{const raw=NATIVE?AndroidBridge.loadData():localStorage.getItem(LKEY);if(raw){const o=JSON.parse(raw);if(o&&typeof o==='object')S.docs=o}}catch(e){}
+  S.loaded=true;fillGoals();render();
+}
+async function initStore(){
+  if(NATIVE){goLocal();return}
+  let db=null,user=null,uid=null;
+  const cl=window.claude;
+  if(cl&&typeof cl.use==='function'){
+    try{[db,user]=await Promise.all([cl.use('db'),cl.use('user')])}catch(e){}
+    if(user){try{uid=await user.id()}catch(e){}}
+  }
+  if(!(db&&uid)){goLocal();return}
+  try{col=db.collection('data/users/'+uid)}catch(e){goLocal();return}
+  S.mode='cloud';
+  let first=true;
+  col.onSnapshot(snap=>{
+    const next={};
+    snap.docs.forEach(d=>{if(d.exists)next[d.id]=clone(d.data())});
+    for(const k in S.docs){if(writing[k]||queued[k])next[k]=S.docs[k]}
+    S.docs=next;S.loaded=true;
+    if(first){first=false;fillGoals()}
+    render();
+  },err=>{
+    toast('Связь с хранилищем пропала. Обнови страницу.');
+  });
+}
+async function initSample(){
+  const cl=window.claude;
+  if(cl&&typeof cl.use==='function'){
+    try{sampleFn=await cl.use('sample')}catch(e){sampleFn=null}
+    if(sampleFn&&typeof sampleFn.limits==='function'){
+      try{const l=await sampleFn.limits();imgLimits=l&&l.images?l.images:null}catch(e){imgLimits=null}
+    }
+  }
+  updatePhotoAvail();
+}
+function photoAvail(){return !!(sampleFn&&imgLimits&&typeof sampleFn.json==='function')}
+function updatePhotoAvail(){
+  const ok=photoAvail();
+  $('#add-photo-btn').hidden=!ok;
+  $('#seg-photo').hidden=!ok;
+  $('.seg').style.gridTemplateColumns=ok?'repeat(3,1fr)':'repeat(2,1fr)';
+  $('.addbar').style.gridTemplateColumns=ok?'1fr 1fr':'1fr';
+  if(!ok&&S.panel==='photo')setPanel('list');
+}
+
+/* ---------- toast ---------- */
+let toastT=null;
+function toast(msg,undo){
+  const t=$('#toast');$('#toast-msg').textContent=msg;const b=$('#toast-undo');
+  b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo&&undo()};
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},undo?6000:3500);
+}
+
+/* ---------- render ---------- */
+function render(){renderStore();renderToday();renderWorkouts();renderProgress();renderGoalInfo();renderApp()}
+
+/* ---------- app-only: steps, reminders, setup ---------- */
+function renderApp(){
+  const auto=NATIVE&&S.stepsStatus==='granted';
+  const si=$('#steps-input');
+  si.readOnly=auto;
+  $('#steps-auto').hidden=!auto;
+  const needSteps=NATIVE&&(S.stepsStatus==='denied'||S.stepsStatus==='install');
+  $('#steps-connect').hidden=!needSteps;
+  $('#steps-connect-btn').textContent=S.stepsStatus==='install'?'Установить Health Connect':'Подключить шаги из Health Connect';
+  $('#steps-note').textContent=!NATIVE
+    ?'Шаги смотри вечером в шагомере телефона (Google Fit, Samsung Health или Mi Fitness) и вписывай сюда.'
+    :auto?'Шаги приходят из Health Connect сами, каждый раз, когда ты открываешь приложение.'
+    :S.stepsStatus==='unavailable'?'Health Connect на этом телефоне недоступен, поэтому шаги вписываются вручную.'
+    :S.stepsStatus==='install'?'Чтобы шаги считались сами, установи бесплатное приложение Health Connect из Google Play.'
+    :'Подключи Health Connect, и шаги будут подтягиваться сами.';
+
+  // setup card
+  const needNotif=NATIVE&&S.notif==='denied'&&reminders().some(r=>r.on!==false);
+  const hidden=!!settings().setupHidden;
+  $('#setup-card').hidden=!NATIVE||hidden||!(needSteps||needNotif);
+  $('#setup-steps').hidden=!needSteps;
+  $('#setup-steps-btn').textContent=S.stepsStatus==='install'?'Установить':'Подключить';
+  $('#setup-notif').hidden=!needNotif;
+  const times=reminders().filter(r=>r.on!==false).map(r=>r.time).join(', ');
+  $('#setup-notif-note').textContent=times?'Уведомления в '+times+'.':'Уведомления в выбранное время.';
+
+  // reminders card
+  $('#rem-web').hidden=NATIVE;
+  $('#rem-app').hidden=!NATIVE;
+  const rc=$('#rem-chip');rc.hidden=!NATIVE;
+  if(NATIVE){
+    const on=reminders().filter(r=>r.on!==false).length;
+    $('#rem-perm').hidden=S.notif!=='denied';
+    if(S.notif==='denied'){rc.className='chip warn';rc.textContent='не разрешены'}
+    else{rc.className='chip '+(on?'good':'');rc.textContent=on?'включено: '+on:'выключены'}
+  }
+}
+function renderRem(){
+  if(!NATIVE)return;
+  if(!S.remDraft)S.remDraft=clone(reminders());
+  $('#rem-list').innerHTML=S.remDraft.map((r,i)=>'<li class="rem'+(r.on===false?' off':'')+'">'+
+    '<input type="checkbox" id="rem-on-'+i+'"'+(r.on===false?'':' checked')+' aria-label="Включить напоминание">'+
+    '<input type="time" id="rem-time-'+i+'" value="'+esc(r.time)+'" aria-label="Время">'+
+    '<input type="text" id="rem-text-'+i+'" value="'+esc(r.text)+'" maxlength="60" aria-label="Текст напоминания">'+
+    '<button class="icon-btn" data-act="rem-del" data-i="'+i+'" aria-label="Удалить напоминание"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>').join('')
+    ||'<li class="note">Напоминаний нет. Нажми «Ещё», чтобы добавить.</li>';
+}
+function readRemDraft(){
+  if(!S.remDraft)return;
+  S.remDraft=S.remDraft.map((r,i)=>{
+    const on=$('#rem-on-'+i), tm=$('#rem-time-'+i), tx=$('#rem-text-'+i);
+    return {id:r.id,on:on?on.checked:r.on!==false,time:(tm&&tm.value)||r.time,text:(tx&&tx.value.trim())||r.text};
+  });
+}
+function pushReminders(){
+  if(!NATIVE)return;
+  const list=reminders().map(r=>({time:r.time,text:r.text,on:r.on!==false}));
+  try{AndroidBridge.setReminders(JSON.stringify(list))}catch(e){}
+}
+function saveReminders(){
+  readRemDraft();
+  const list=S.remDraft.filter(r=>/^\d{2}:\d{2}$/.test(r.time)).sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0);
+  if(list.length>24){toast('Можно не больше 24 напоминаний');return}
+  if(!setDoc('settings',Object.assign({},settings(),{reminders:list})))return;
+  S.remDraft=clone(list);renderRem();pushReminders();
+  if(S.notif==='denied'&&list.some(r=>r.on)){try{AndroidBridge.requestNotifications()}catch(e){}}
+  toast('Напоминания сохранены');
+}
+function refreshNativeStatus(){
+  if(!NATIVE)return;
+  try{S.stepsStatus=AndroidBridge.stepsStatus()||'unavailable'}catch(e){S.stepsStatus='unavailable'}
+  try{S.notif=AndroidBridge.notificationsStatus()||'denied'}catch(e){S.notif='denied'}
+}
+function syncSteps(){
+  if(!NATIVE||S.stepsStatus!=='granted')return;
+  try{AndroidBridge.fetchSteps(addDays(today(),-13),today())}catch(e){}
+}
+window.__onSteps=function(map){
+  if(!S.loaded||!map||typeof map!=='object')return;
+  let changed=false;
+  for(const date in map){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+    const n=Math.round(Number(map[date])||0); if(n<=0)continue;
+    const cur=S.docs['d-'+date]; if(cur&&cur.steps===n)continue;
+    const d=clone(day(date)); d.steps=n; S.docs['d-'+date]=d; changed=true;
+  }
+  if(changed){saveLocal();render()}
+};
+window.__onStepsStatus=function(st){
+  S.stepsStatus=st;render();
+  if(st==='granted'){toast('Шаги подключены');syncSteps()}
+  else if(st==='denied')toast('Доступ к шагам не выдан. Его можно дать позже.');
+  else if(st==='unavailable')toast('Health Connect на этом телефоне недоступен');
+};
+window.__onNotifStatus=function(st){
+  S.notif=st;render();
+  if(st==='granted'){pushReminders();toast('Напоминания включены')}
+  else toast('Уведомления не разрешены. Их можно включить в настройках телефона.');
+};
+window.__onResume=function(){
+  const t=today();
+  if(S.lastToday!==t){if(S.sel===S.lastToday){S.sel=t;syncDates()}S.lastToday=t}
+  refreshNativeStatus();render();syncSteps();
+};
+window.__onBack=function(){
+  if(!$('#sheet').hidden){closeSheet();return true}
+  if(S.tab!=='today'){switchTab('today');return true}
+  return false;
+};
+function renderStore(){
+  const c=$('#store-chip');
+  if(!S.loaded){c.className='chip';c.textContent='Загружаю дневник…'}
+  else if(NATIVE){c.className='chip good';c.textContent='В телефоне'}
+  else if(S.mode==='cloud'){c.className='chip good';c.textContent='Сохранено'}
+  else{c.className='chip warn';c.textContent='Только в этом браузере'}
+  if(NATIVE&&S.ver==null){S.ver='';try{S.ver=AndroidBridge.appVersion()||''}catch(e){}}
+  const ver=S.ver||'';
+  $('#store-note').textContent=NATIVE
+    ?'Записи хранятся в памяти телефона. Обновление приложения их не стирает, а удаление приложения стирает.'+(ver?' Версия '+ver+'.':'')
+    :S.mode==='cloud'
+    ?'Дневник хранится в твоём аккаунте Claude: открывается с любого устройства, и видишь его только ты.'
+    :S.mode==='local'?'Сейчас записи сохраняются только в этом браузере. Если очистить данные браузера, они пропадут.':'';
+}
+
+function renderToday(){
+  const s=settings(), d=day(S.sel), t=totals(d.foods), ct=carbsT(s), T=today();
+  $('#day-label').textContent=S.sel===T?'Сегодня':S.sel===addDays(T,-1)?'Вчера':cap(WD[parseD(S.sel).getDay()]);
+  $('#day-date').textContent=fmtDate(S.sel);
+  $('#next-day').disabled=S.sel>=T;
+  const ex=expense(S.sel);
+  const C=2*Math.PI*52, pct=Math.min(t.kcal/Math.max(s.kcal,1),1), over=t.kcal>s.kcal;
+  $('#summary').innerHTML=
+    '<div class="ring-wrap"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/>'+
+    '<circle class="ring-fg'+(over?' over':'')+'" cx="60" cy="60" r="52" stroke-dasharray="'+C.toFixed(2)+'" stroke-dashoffset="'+(C*(1-pct)).toFixed(2)+'" transform="rotate(-90 60 60)"/></svg>'+
+    '<div class="ring-center"><div class="big">'+fmt(Math.abs(s.kcal-t.kcal))+'</div><div class="small">'+(over?'ккал сверх нормы':'ккал осталось')+'</div></div></div>'+
+    '<dl class="kv"><div><dt>Норма</dt><dd>'+fmt(s.kcal)+'</dd></div><div><dt>Съедено</dt><dd>'+fmt(t.kcal)+'</dd></div>'+
+    '<div><dt>Расход ≈</dt><dd>'+fmt(ex.total)+'</dd></div></dl>';
+  const M=[['Белки',t.p,s.protein,'--protein'],['Жиры',t.f,s.fat,'--fat'],['Углеводы',t.c,ct,'--carb']];
+  $('#macros').innerHTML=M.map(m=>'<div><div class="macro-top"><span class="lbl"><i style="background:var('+m[3]+')"></i>'+m[0]+'</span>'+
+    '<span><b>'+fmt(m[1])+'</b> <span class="muted">/ '+fmt(m[2])+' г</span></span></div>'+
+    '<div class="bar"><span style="width:'+Math.min(100,m[1]/Math.max(m[2],1)*100).toFixed(1)+'%;background:var('+m[3]+')"></span></div></div>').join('');
+
+  // water
+  const wg=Math.max(1,Math.round(s.waterGoal||10)), wn=d.water||0, shown=Math.min(Math.max(wg,wn),20);
+  const gl=$('#glasses'); gl.style.setProperty('--cols',String(Math.min(shown,10)));
+  let gh='';
+  for(let i=0;i<shown;i++){const on=i<wn;
+    gh+='<button class="glass'+(on?' on':'')+'" data-act="water-set" data-n="'+(i+1)+'" aria-pressed="'+on+'" aria-label="'+(i+1)+' '+plural(i+1,'стакан','стакана','стаканов')+'">'+GLASS+'</button>'}
+  gl.innerHTML=gh;
+  const wc=$('#water-chip');
+  wc.textContent=litres(wn)+' из '+litres(wg)+' л';
+  wc.className='chip num '+(wn>=wg?'good':'water');
+
+  // meals
+  $('#meals').innerHTML=MEALS.map(([k,label])=>{
+    const items=d.foods.filter(f=>(f.meal||'snack')===k); const sum=totals(items).kcal;
+    return '<section class="meal"><header><h3>'+label+'</h3>'+(items.length?'<span class="meal-kcal">'+fmt(sum)+' ккал</span>':'')+
+      '<button class="mini" data-act="add-food" data-meal="'+k+'" aria-label="Добавить: '+label+'">+ Добавить</button></header>'+
+      (items.length?'<ul class="foods">'+items.map(f=>'<li><div class="fi-main"><div class="fi-name">'+esc(f.name)+'</div>'+
+        '<div class="fi-meta">'+(f.grams?fmt(f.grams)+' г · ':'')+'Б '+fmt1(f.p)+' · Ж '+fmt1(f.f)+' · У '+fmt1(f.c)+'</div></div>'+
+        '<div class="fi-kcal">'+fmt(f.kcal)+'</div><button class="icon-btn" data-act="del-food" data-id="'+esc(f.id)+'" aria-label="Удалить '+esc(f.name)+'">'+
+        '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>').join('')+'</ul>'
+      :'<p class="meal-empty">Пока пусто</p>')+'</section>';
+  }).join('');
+
+  // balance
+  $('#bal-base').textContent=fmt(ex.base);
+  const si=$('#steps-input'); if(document.activeElement!==si) si.value=d.steps||'';
+  $('#bal-steps').textContent=fmt(ex.st);
+  $('#bal-wk-label').textContent=d.workouts.length?(d.workouts.length>1?'Тренировки ('+d.workouts.length+')':TYPES[d.workouts[0].type]||'Тренировка'):'Тренировка — нет';
+  $('#bal-wk').textContent=fmt(ex.wk);
+  $('#bal-total').textContent=fmt(ex.total);
+  $('#bal-eaten').textContent=fmt(t.kcal);
+  const bal=t.kcal-ex.total, bc=$('#bal-chip');
+  if(!d.foods.length){bc.className='chip';bc.textContent='нет записей еды'}
+  else{
+    bc.textContent=(bal>0?'+':'−')+fmt(Math.abs(bal))+' ккал';
+    bc.className='chip '+(bal>150?'warn':bal<-700?'warn':bal<=-200?'good':'accent');
+  }
+}
+
+function workoutDays(){const set={};dayIds().forEach(id=>{if(day(id).workouts.length)set[id]=true});return set}
+function renderWorkouts(){
+  const T=today(), wd=workoutDays(), s=settings(), goal=s.weeklyGoal||3;
+  const mon=mondayOf(T); let cnt=0; let html='';
+  for(let i=0;i<7;i++){const ds=addDays(mon,i);const on=!!wd[ds];if(on)cnt++;
+    html+='<div class="wd"><span>'+WDS[i]+'</span><span class="dot'+(on?' on':'')+(ds===T?' today':'')+'">'+(on?'<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</span></div>'}
+  $('#week').innerHTML=html;
+  $('#wk-count').textContent=cnt;$('#wk-of').textContent='из '+goal+' тренировок';
+  // streak of weeks that hit goal
+  let streak=0, w=cnt>=goal?mon:addDays(mon,-7);
+  for(let g=0;g<104;g++){let c=0;for(let i=0;i<7;i++)if(wd[addDays(w,i)])c++;if(c>=goal){streak++;w=addDays(w,-7)}else break}
+  const sc=$('#wk-streak');
+  if(cnt>=goal){sc.className='chip good';sc.textContent='Цель недели выполнена'}
+  else if(streak){sc.className='chip accent';sc.textContent='Недель подряд: '+streak}
+  else{sc.className='chip';sc.textContent='Осталось '+(goal-cnt)}
+
+  // calendar
+  if(!S.cal)S.cal=T.slice(0,7);
+  const [y,m]=S.cal.split('-').map(Number);
+  $('#cal-title').textContent=MON_N[m-1]+' '+y;
+  $('#cal-next').disabled=S.cal>=T.slice(0,7);
+  const first=new Date(y,m-1,1), lead=(first.getDay()+6)%7, dim=new Date(y,m,0).getDate();
+  let c=WDS.map(x=>'<div class="h">'+x+'</div>').join('');
+  for(let i=0;i<lead;i++)c+='<div></div>';
+  for(let dd=1;dd<=dim;dd++){const ds=y+'-'+pad(m)+'-'+pad(dd);const hasF=day(ds).foods.length>0;
+    const cls=[wd[ds]?'wk':'',hasF?'food':'',ds===T?'today':'',ds===S.sel?'sel':''].filter(Boolean).join(' ');
+    c+='<button class="'+cls+'" data-act="cal-day" data-date="'+ds+'"'+(ds>T?' disabled':'')+' aria-label="'+dd+' '+MON_G[m-1]+(wd[ds]?', тренировка':'')+'">'+dd+'</button>'}
+  $('#cal').innerHTML=c;
+
+  // list
+  const all=[];dayIds().slice().reverse().forEach(ds=>day(ds).workouts.forEach(w=>all.push(Object.assign({date:ds},w))));
+  $('#wlist').innerHTML=all.length?all.slice(0,15).map(w=>'<li><div class="fi-main"><div class="wtag">'+esc(TYPES[w.type]||'Тренировка')+'</div>'+
+    '<div style="font-weight:700">'+cap(WD[parseD(w.date).getDay()])+', '+fmtDate(w.date)+'</div>'+
+    '<div class="fi-meta">'+fmt(w.min)+' мин · ≈ '+fmt(wkKcal(w))+' ккал</div>'+(w.notes?'<div class="wnotes">'+esc(w.notes)+'</div>':'')+'</div>'+
+    '<button class="icon-btn" data-act="del-workout" data-date="'+w.date+'" data-id="'+esc(w.id)+'" aria-label="Удалить тренировку"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>').join('')
+    :'<li class="note" style="border:0">Здесь появятся твои тренировки. Отметь первую в форме выше — дата уже выбрана.</li>';
+  updateWkHint();
+}
+function updateWkHint(){
+  const type=$('#w-type').value, min=num($('#w-min').value);
+  $('#w-kcal').placeholder=min>0?'≈ '+fmt(wkKcal({type,min})):'авто';
+}
+
+function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw)));const x=raw/p;return (x<=1?1:x<=2?2:x<=2.5?2.5:x<=5?5:10)*p}
+function lineChart(pts,color,unit,title){
+  if(pts.length<2)return '';
+  const W=340,H=156,L=38,R=14,T=22,B=24;
+  const xs=pts.map(p=>parseD(p.date).getTime()), x0=Math.min(...xs), x1=Math.max(...xs);
+  const ys=pts.map(p=>p.v); let lo=Math.min(...ys), hi=Math.max(...ys);
+  const step=niceStep(Math.max(hi-lo,1)/3);
+  lo=Math.floor(lo/step)*step; hi=Math.ceil(hi/step)*step; if(hi===lo)hi=lo+step;
+  const X=t=>L+(x1===x0?0.5:(t-x0)/(x1-x0))*(W-L-R), Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  let g='';const n=Math.round((hi-lo)/step);
+  for(let i=0;i<=n;i++){const v=lo+i*step, yy=Y(v).toFixed(1);
+    g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)" stroke-width="1"/>'+
+       '<text x="'+(L-6)+'" y="'+(+yy+4)+'" text-anchor="end">'+fmt1(v)+'</text>'}
+  const P=pts.map((p,i)=>[X(xs[i]),Y(p.v)]);
+  const line=P.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const area=line+' L'+P[P.length-1][0].toFixed(1)+' '+(H-B)+' L'+P[0][0].toFixed(1)+' '+(H-B)+' Z';
+  const last=P[P.length-1], lv=pts[pts.length-1].v;
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(title)+'">'+
+    '<text x="0" y="12" class="lbl">'+esc(title)+'</text>'+g+
+    '<path d="'+area+'" fill="'+color+'" opacity=".12"/>'+
+    '<path d="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
+    P.slice(0,-1).map(q=>'<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3" fill="var(--surface)" stroke="'+color+'" stroke-width="2"/>').join('')+
+    '<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="5" fill="'+color+'"/>'+
+    '<text x="'+(last[0]-8).toFixed(1)+'" y="'+(last[1]-10).toFixed(1)+'" text-anchor="end" class="lbl">'+fmt1(lv)+' '+unit+'</text>'+
+    '<text x="'+L+'" y="'+(H-6)+'">'+fmtShort(pts[0].date)+'</text>'+
+    '<text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end">'+fmtShort(pts[pts.length-1].date)+'</text></svg>';
+}
+function renderProgress(){
+  const s=settings(), T=today();
+  // 7-day averages
+  let logged=0,kc=0,pr=0,wk=0,steps=0,stepDays=0,bal=0;
+  for(let i=0;i<7;i++){const ds=addDays(T,-i), d=day(ds);
+    if(d.foods.length){logged++;const t=totals(d.foods);kc+=t.kcal;pr+=t.p;bal+=t.kcal-expense(ds).total}
+    if(d.workouts.length)wk++; if(d.steps){steps+=d.steps;stepDays++}}
+  const ak=logged?kc/logged:0, ap=logged?pr/logged:0, ab=logged?bal/logged:0;
+  const st=(v,sub)=>'<div class="stat"><div class="v">'+v+'</div><div class="s">'+sub+'</div></div>';
+  $('#avg').innerHTML=
+    st(logged?fmt(ak):'—','ккал в среднем · норма '+fmt(s.kcal))+
+    st(logged?fmt(ap)+' г':'—','белка в среднем · норма '+fmt(s.protein))+
+    st(wk+' из '+(s.weeklyGoal||3),'тренировок за 7 дней')+
+    st(stepDays?fmt(steps/stepDays):'—','шагов в среднем');
+  const ac=$('#avg-chip');
+  if(!logged){ac.className='chip';ac.textContent='записей пока нет'}
+  else{ac.textContent='баланс '+(ab>0?'+':'−')+fmt(Math.abs(ab))+' ккал/день';ac.className='chip '+(ab>150||ab<-700?'warn':ab<=-150?'good':'accent')}
+
+  // body
+  const E=bodyEntries();
+  const wpts=E.filter(e=>e.weight>0).slice(-40).map(e=>({date:e.date,v:e.weight}));
+  const zpts=E.filter(e=>e.waist>0).slice(-40).map(e=>({date:e.date,v:e.waist}));
+  const delta=(pts,unit)=>{if(pts.length<2)return '';const d=pts[pts.length-1].v-pts[0].v;const days=Math.round((parseD(pts[pts.length-1].date)-parseD(pts[0].date))/864e5);
+    return (d>0?'+':d<0?'−':'±')+fmt1(Math.abs(d))+' '+unit+' за '+days+' дн.'};
+  let sum='';
+  if(wpts.length||zpts.length){
+    sum='<div class="stats">'+
+      (wpts.length?st(fmt1(wpts[wpts.length-1].v)+' кг',delta(wpts,'кг')||'последний замер'):st('—','вес ещё не записан'))+
+      (zpts.length?st(fmt1(zpts[zpts.length-1].v)+' см',delta(zpts,'см')||'талия, последний замер'):st('—','талия ещё не записана'))+'</div>';
+  }
+  $('#body-sum').innerHTML=sum;
+  $('#chart-weight').innerHTML=wpts.length>=2?lineChart(wpts,'var(--accent)','кг','Вес, кг'):'<div class="empty">Запиши хотя бы 2 замера веса в разные дни — здесь появится график.</div>';
+  $('#chart-waist').innerHTML=zpts.length>=2?lineChart(zpts,'var(--carb)','см','Талия, см'):'';
+  $('#body-list').innerHTML=E.slice(-8).reverse().map(e=>'<li><div class="fi-main"><div style="font-weight:700">'+fmtDate(e.date)+'</div>'+
+    '<div class="fi-meta">'+(e.weight?fmt1(e.weight)+' кг':'')+(e.weight&&e.waist?' · ':'')+(e.waist?'талия '+fmt1(e.waist)+' см':'')+'</div></div>'+
+    '<button class="icon-btn" data-act="del-body" data-date="'+e.date+'" aria-label="Удалить замер"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>').join('');
+}
+
+/* ---------- goals ---------- */
+function fillGoals(){
+  const s=settings();
+  $('#g-age').value=s.age;$('#g-sex').value=s.sex;$('#g-height').value=s.height;$('#g-weight').value=curWeight();
+  $('#g-kcal').value=s.kcal;$('#g-protein').value=s.protein;$('#g-fat').value=s.fat;$('#g-water').value=s.waterGoal;
+  renderGoalInfo();
+}
+function goalForm(){return {age:num($('#g-age').value),sex:$('#g-sex').value,height:num($('#g-height').value),weight:num($('#g-weight').value),
+  kcal:num($('#g-kcal').value),protein:num($('#g-protein').value),fat:num($('#g-fat').value),water:num($('#g-water').value)}}
+function renderGoalInfo(){
+  const f=goalForm(); if(!f.age||!f.height||!f.weight){$('#g-info').textContent='';return}
+  const b=bmrOf(f,f.weight), maint=b*1.55;
+  $('#g-info').innerHTML='Базовый обмен ≈ <b class="num">'+fmt(b)+'</b> ккал. Поддержание веса при 3 тренировках и 6–10 тыс. шагов ≈ <b class="num">'+fmt(maint)+'</b> ккал.';
+  const c=Math.round((f.kcal-f.protein*4-f.fat*9)/4);
+  $('#g-carbs').textContent=c>0?fmt(c):'0';
+  let w='';
+  if(f.kcal&&f.kcal<maint-(f.age<18?400:600)) w='<div class="warnbox">Это слишком сильный дефицит'+(f.age<18?' для твоего возраста':'')+'. Организм ещё растёт: мышцы не будут расти, а восстановление ухудшится. Держись около '+fmt(Math.round(maint*0.93/50)*50)+' ккал.</div>';
+  else if(f.protein&&f.weight&&f.protein<f.weight*1.4) w='<div class="warnbox">Белка маловато для набора мышц. Ориентир — от '+fmt(f.weight*1.6)+' г в день.</div>';
+  else if(c<=0) w='<div class="warnbox">Белки и жиры уже съедают все калории — снизь жиры или подними калории.</div>';
+  else if(f.kcal) w='<div class="okbox">Норма подходит для рекомпозиции: лёгкий дефицит и достаточно белка.</div>';
+  $('#g-warn').innerHTML=w;
+}
+function autoGoals(){
+  const f=goalForm(); if(!f.age||!f.height||!f.weight){toast('Заполни возраст, рост и вес');return}
+  const maint=bmrOf(f,f.weight)*1.55;
+  $('#g-kcal').value=Math.round(maint*0.93/50)*50;
+  $('#g-protein').value=Math.round(f.weight*1.8/5)*5;
+  $('#g-fat').value=Math.round(f.weight*0.95/5)*5;
+  renderGoalInfo();toast('Посчитано — нажми «Сохранить»');
+}
+function saveGoals(){
+  const f=goalForm();
+  if(f.age<10||f.height<120||f.weight<30||f.kcal<1000||f.protein<20||f.fat<15){toast('Проверь цифры — некоторые поля пустые или нереальные');return}
+  const prev=settings();
+  const water=f.water?Math.max(4,Math.min(20,Math.round(f.water))):prev.waterGoal;
+  const s=Object.assign({},prev,{age:Math.round(f.age),sex:f.sex,height:Math.round(f.height),weight:f.weight,kcal:Math.round(f.kcal),protein:Math.round(f.protein),fat:Math.round(f.fat),waterGoal:water});
+  const weightChanged=Math.abs(f.weight-curWeight())>=0.05;
+  if(!setDoc('settings',s))return;
+  if(weightChanged) upsertBody(today(),{weight:Math.round(f.weight*10)/10});
+  $('#g-water').value=water;
+  toast('Цели сохранены');
+}
+function upsertBody(date,vals){
+  const entries=bodyEntries().map(e=>Object.assign({},e));
+  let e=entries.find(x=>x.date===date); if(!e){e={date};entries.push(e)}
+  Object.assign(e,vals); return setDoc('body',{entries});
+}
+
+/* ---------- food sheet ---------- */
+function defaultMeal(){const h=new Date().getHours();return h<11?'breakfast':h<16?'lunch':h<21?'dinner':'snack'}
+function openSheet(meal,panel){
+  $('#sheet-meal').value=meal||(S.sel===today()?defaultMeal():'lunch');
+  setPanel(panel||(photoAvail()?S.panel:'list'));
+  $('#sheet').hidden=false;document.body.classList.add('noscroll');
+  renderRecent();renderPresets();
+}
+function closeSheet(){$('#sheet').hidden=true;document.body.classList.remove('noscroll')}
+function setPanel(p){
+  if(p==='photo'&&!photoAvail())p='list';
+  S.panel=p;
+  ['photo','list','manual'].forEach(k=>{$('#panel-'+k).hidden=k!==p});
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panel===p)));
+}
+function addFoods(items){
+  const d=clone(day(S.sel)), meal=$('#sheet-meal').value;
+  items.forEach(it=>d.foods.push({id:rid(),meal,name:String(it.name||'Еда').slice(0,80),grams:Math.round(num(it.grams)),
+    kcal:Math.round(num(it.kcal)),p:Math.round(num(it.p)*10)/10,f:Math.round(num(it.f)*10)/10,c:Math.round(num(it.c)*10)/10}));
+  if(!setDay(S.sel,d))return false;
+  closeSheet();
+  toast(items.length>1?'Добавлено: '+items.length:'Добавлено: '+items[0].name);
+  return true;
+}
+function renderRecent(){
+  const seen={},list=[];
+  const ids=dayIds().reverse();
+  for(const ds of ids){const fs=day(ds).foods.slice().reverse();for(const f of fs){const key=f.name+'|'+f.grams;if(!seen[key]){seen[key]=1;list.push(f)}if(list.length>=8)break}if(list.length>=8)break}
+  $('#recent-wrap').hidden=!list.length;
+  $('#recent').innerHTML=list.map((f,i)=>'<button data-act="recent" data-i="'+i+'">'+esc(f.name)+(f.grams?' · '+fmt(f.grams)+' г':'')+' · '+fmt(f.kcal)+'</button>').join('');
+  S.recent=list;
+}
+function renderPresets(){
+  const q=$('#food-search').value.trim().toLowerCase();
+  const L=PRESETS.map((p,i)=>Object.assign({i},p)).filter(p=>!q||p.n.toLowerCase().includes(q));
+  $('#plist').innerHTML=L.length?L.map(p=>'<li><button data-act="preset" data-i="'+p.i+'" aria-pressed="'+(S.preset===p.i)+'"><span>'+esc(p.n)+'</span><span class="pk">'+fmt(p.k)+' ккал · Б'+fmt1(p.p)+'</span></button></li>').join('')
+    :'<li class="note" style="padding:12px">Не нашёл. Добавь продукт во вкладке «Вручную».</li>';
+}
+function selectPreset(i){
+  S.preset=i;const p=PRESETS[i];
+  $('#selbox').hidden=false;$('#sel-name').textContent=p.n;
+  $('#sel-per').textContent='на 100 г: '+fmt(p.k)+' ккал';
+  $('#sel-grams').value=p.g;updateSel();renderPresets();
+  $('#selbox').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function presetItem(){const p=PRESETS[S.preset];const g=num($('#sel-grams').value);const k=g/100;
+  return {name:p.n.replace(/\s*\(.*?\)\s*/,''),grams:g,kcal:p.k*k,p:p.p*k,f:p.f*k,c:p.c*k}}
+function updateSel(){if(S.preset==null)return;const it=presetItem();
+  $('#sel-out').textContent=fmt(it.kcal)+' ккал';}
+
+/* ---------- photo ---------- */
+function setPhoto(file){
+  if(!file)return;
+  if(imgLimits&&imgLimits.maxInputBytes&&file.size>imgLimits.maxInputBytes){toast('Фото слишком большое. Попробуй другое.');return}
+  photoFile=file;
+  const img=$('#photo-preview');
+  try{if(img.src)URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(file);img.hidden=false;$('#drop-text').hidden=true}catch(e){$('#drop-text').textContent='Фото выбрано: '+file.name}
+  $('#analyze-btn').disabled=false;$('#photo-res').innerHTML='';photoItems=[];
+}
+function photoStatus(msg,busy){const el=$('#photo-status');el.hidden=!msg;el.innerHTML=(busy?'<span class="spin"></span>':'')+'<span>'+esc(msg||'')+'</span>'}
+async function analyze(){
+  if(!photoFile||!photoAvail())return;
+  const hint=$('#photo-hint').value.trim();
+  const prompt='На фото — еда, которую человек собирается съесть. Определи каждое блюдо или продукт отдельно и оцени для видимой порции: '+
+    'название по-русски (коротко), вес в граммах, калории, белки, жиры и углеводы в граммах. Учитывай масло при жарке, соусы и заправки. '+
+    'Оценивай реалистично, без занижения.'+(hint?' Уточнение от человека: «'+hint+'».':'')+
+    ' Ответь только JSON такого вида: {"items":[{"name":"Рис отварной","grams":180,"kcal":234,"protein":4.9,"fat":0.5,"carbs":50.4}],"note":"одно короткое предложение по-русски о точности оценки"}. '+
+    'Если еды на фото нет — {"items":[],"note":"На фото не видно еды."}';
+  photoCtl=new AbortController();
+  $('#analyze-btn').disabled=true;$('#stop-btn').hidden=false;$('#photo-res').innerHTML='';
+  photoStatus('Смотрю на фото… обычно это занимает 10–40 секунд',true);
+  try{
+    const r=await sampleFn.json(prompt,{images:[photoFile],signal:photoCtl.signal});
+    const items=(r&&Array.isArray(r.items)?r.items:[]).map(x=>({name:String(x.name||'Блюдо').slice(0,80),grams:num(x.grams),kcal:num(x.kcal),p:num(x.protein),f:num(x.fat),c:num(x.carbs)})).filter(x=>x.kcal>0||x.grams>0);
+    photoItems=items;
+    photoStatus(items.length?(r.note?String(r.note).slice(0,200):''):(r&&r.note?String(r.note).slice(0,200):'Не нашёл еду на фото.'),false);
+    renderPhotoRes();
+  }catch(e){
+    const code=e&&e.code;
+    const M={rate_limited:'Слишком много запросов подряд. Попробуй через пару минут.',image_rejected:'Это фото не подошло. Выбери другое (JPEG или PNG).',
+      session_expired:'Нужно заново войти в Claude.',invalid_json:'Не получилось разобрать ответ. Нажми «Оценить» ещё раз или добавь уточнение.',
+      refused:'Не получилось распознать это фото. Попробуй другое.',empty_completion:'Не получилось распознать. Попробуй другое фото.'};
+    if(code==='cancelled')photoStatus('',false);
+    else if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(code)){
+      sampleFn=null;updatePhotoAvail();toast('Анализ фото недоступен. Добавь еду из списка или вручную.')}
+    else photoStatus(M[code]||'Сбой связи. Нажми «Оценить калории» ещё раз.',false);
+  }finally{
+    $('#analyze-btn').disabled=!photoFile;$('#stop-btn').hidden=true;photoCtl=null;
+  }
+}
+function renderPhotoRes(){
+  if(!photoItems.length){$('#photo-res').innerHTML='';return}
+  const tot=photoItems.reduce((a,x)=>a+x.kcal,0);
+  $('#photo-res').innerHTML='<div class="row between"><b>Нашёл</b><span class="chip accent num">≈ '+fmt(tot)+' ккал</span></div>'+
+    photoItems.map((x,i)=>'<div class="res-item"><div class="top"><input type="checkbox" id="pr-on-'+i+'" checked aria-label="Добавить '+esc(x.name)+'"><input type="text" id="pr-name-'+i+'" value="'+esc(x.name)+'" aria-label="Название"></div>'+
+      '<div class="nums">'+[['g','г',x.grams],['k','ккал',x.kcal],['p','Б',x.p],['f','Ж',x.f],['c','У',x.c]].map(a=>
+        '<label>'+a[1]+'<input type="number" inputmode="decimal" id="pr-'+a[0]+'-'+i+'" value="'+(Math.round(a[2]*10)/10)+'"></label>').join('')+'</div></div>').join('')+
+    '<p class="note">Проверь вес порций — это самая частая ошибка. Цифры можно поправить.</p>'+
+    '<button class="btn primary" data-act="add-photo">Добавить выбранное</button>';
+}
+function addPhoto(){
+  const items=[];
+  photoItems.forEach((x,i)=>{if(!$('#pr-on-'+i).checked)return;
+    items.push({name:$('#pr-name-'+i).value.trim()||x.name,grams:num($('#pr-g-'+i).value),kcal:num($('#pr-k-'+i).value),p:num($('#pr-p-'+i).value),f:num($('#pr-f-'+i).value),c:num($('#pr-c-'+i).value)})});
+  if(!items.length){toast('Отметь хотя бы одно блюдо');return}
+  if(!addFoods(items))return;
+  photoFile=null;photoItems=[];$('#photo-res').innerHTML='';photoStatus('',false);$('#analyze-btn').disabled=true;
+  const img=$('#photo-preview');img.hidden=true;$('#drop-text').hidden=false;$('#photo-cam').value='';$('#photo-gal').value='';$('#photo-hint').value='';
+}
+
+/* ---------- events ---------- */
+function switchTab(tab){
+  S.tab=tab;['today','workouts','progress','goals'].forEach(t=>{$('#view-'+t).hidden=t!==S.tab});
+  document.querySelectorAll('nav.tabs button').forEach(x=>{if(x.dataset.tab===S.tab)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+  if(S.tab==='goals'){fillGoals();S.remDraft=null;renderRem()}
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]'); if(!b)return;
+  const a=b.dataset.act;
+  if(a==='tab'){switchTab(b.dataset.tab)}
+  else if(a==='connect-steps'){if(NATIVE){try{AndroidBridge.requestStepsPermission()}catch(e){}}}
+  else if(a==='notif-allow'){if(NATIVE){try{AndroidBridge.requestNotifications()}catch(e){}}}
+  else if(a==='setup-hide'){setDoc('settings',Object.assign({},settings(),{setupHidden:true}))}
+  else if(a==='rem-add'){readRemDraft();S.remDraft.push({id:rid(),on:true,time:'12:00',text:'Стакан воды'});renderRem();
+    const i=S.remDraft.length-1;const el=$('#rem-time-'+i);if(el)el.focus()}
+  else if(a==='rem-del'){readRemDraft();S.remDraft.splice(+b.dataset.i,1);renderRem()}
+  else if(a==='rem-save'){saveReminders()}
+  else if(a==='prev-day'){S.sel=addDays(S.sel,-1);syncDates();render()}
+  else if(a==='next-day'){if(S.sel<today()){S.sel=addDays(S.sel,1);syncDates();render()}}
+  else if(a==='add-food'){openSheet(b.dataset.meal,b.dataset.panel)}
+  else if(a==='close-sheet'){closeSheet()}
+  else if(a==='panel'){setPanel(b.dataset.panel)}
+  else if(a==='preset'){selectPreset(+b.dataset.i)}
+  else if(a==='add-preset'){if(S.preset==null)return;const it=presetItem();if(!(it.grams>0)){toast('Укажи вес порции');return}if(addFoods([it])){S.preset=null;$('#selbox').hidden=true}}
+  else if(a==='recent'){const f=S.recent&&S.recent[+b.dataset.i];if(f)addFoods([f])}
+  else if(a==='add-manual'){
+    const name=$('#m-name').value.trim(); const p=num($('#m-p').value),f=num($('#m-f').value),c=num($('#m-c').value);
+    let k=num($('#m-kcal').value); if(!k)k=p*4+f*9+c*4;
+    if(!name){toast('Напиши название');return} if(!(k>0)){toast('Укажи калории или БЖУ');return}
+    if(addFoods([{name,grams:num($('#m-grams').value),kcal:k,p,f,c}]))
+      ['#m-name','#m-grams','#m-kcal','#m-p','#m-f','#m-c'].forEach(s=>$(s).value='');
+  }
+  else if(a==='del-food'){
+    const d=clone(day(S.sel)), i=d.foods.findIndex(f=>f.id===b.dataset.id); if(i<0)return;
+    const [rm]=d.foods.splice(i,1); const date=S.sel; if(!setDay(date,d))return;
+    toast('Удалено: '+rm.name,()=>{const d2=clone(day(date));d2.foods.splice(Math.min(i,d2.foods.length),0,rm);setDay(date,d2)});
+  }
+  else if(a==='water-plus'||a==='water-minus'||a==='water-set'){
+    const d=clone(day(S.sel)), cur=d.water||0, tap=+b.dataset.n;
+    let n=a==='water-plus'?cur+1:a==='water-minus'?cur-1:(tap===cur?cur-1:tap);
+    n=Math.max(0,Math.min(30,n)); if(n===cur)return;
+    d.water=n; setDay(S.sel,d);
+  }
+  else if(a==='analyze'){analyze()}
+  else if(a==='stop-analyze'){photoCtl&&photoCtl.abort()}
+  else if(a==='add-photo'){addPhoto()}
+  else if(a==='cal-prev'||a==='cal-next'){const [y,m]=S.cal.split('-').map(Number);const d=new Date(y,m-1+(a==='cal-prev'?-1:1),1);S.cal=d.getFullYear()+'-'+pad(d.getMonth()+1);renderWorkouts()}
+  else if(a==='cal-day'){S.sel=b.dataset.date;syncDates();render()}
+  else if(a==='save-workout'){
+    const date=$('#w-date').value||today(); if(date>today()){toast('Нельзя записать тренировку в будущее');return}
+    const min=num($('#w-min').value); if(!(min>0)){toast('Укажи длительность');return}
+    const w={id:rid(),type:$('#w-type').value,min:Math.round(min),kcal:Math.round(num($('#w-kcal').value)),notes:$('#w-notes').value.trim().slice(0,1000)};
+    const d=clone(day(date)); d.workouts.push(w); if(!setDay(date,d))return;
+    $('#w-notes').value='';$('#w-kcal').value='';updateWkHint();
+    toast('Тренировка записана: '+fmtDate(date));
+  }
+  else if(a==='del-workout'){
+    const date=b.dataset.date, d=clone(day(date)), i=d.workouts.findIndex(w=>w.id===b.dataset.id); if(i<0)return;
+    const [rm]=d.workouts.splice(i,1); if(!setDay(date,d))return;
+    toast('Тренировка удалена',()=>{const d2=clone(day(date));d2.workouts.push(rm);setDay(date,d2)});
+  }
+  else if(a==='save-body'){
+    const date=$('#b-date').value||today(); const w=num($('#b-weight').value), z=num($('#b-waist').value);
+    if(!w&&!z){toast('Укажи вес или талию');return}
+    if((w&&(w<30||w>250))||(z&&(z<40||z>200))){toast('Проверь цифры');return}
+    const v={}; if(w)v.weight=Math.round(w*10)/10; if(z)v.waist=Math.round(z*10)/10;
+    if(!upsertBody(date,v))return; $('#b-weight').value='';$('#b-waist').value=''; toast('Замер записан');
+  }
+  else if(a==='del-body'){
+    const entries=bodyEntries(), i=entries.findIndex(e=>e.date===b.dataset.date); if(i<0)return;
+    const [rm]=entries.splice(i,1); if(!setDoc('body',{entries}))return;
+    toast('Замер удалён',()=>{const e2=bodyEntries().filter(x=>x.date!==rm.date);e2.push(rm);setDoc('body',{entries:e2})});
+  }
+  else if(a==='auto-goals'){autoGoals()}
+  else if(a==='save-goals'){saveGoals()}
+});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+$('#food-search').addEventListener('input',renderPresets);
+$('#sel-grams').addEventListener('input',updateSel);
+$('#photo-cam').addEventListener('change',e=>setPhoto(e.target.files[0]));
+$('#photo-gal').addEventListener('change',e=>setPhoto(e.target.files[0]));
+$('#w-type').addEventListener('change',updateWkHint);
+$('#w-min').addEventListener('input',updateWkHint);
+['#g-age','#g-sex','#g-height','#g-weight','#g-kcal','#g-protein','#g-fat'].forEach(s=>$(s).addEventListener('input',renderGoalInfo));
+let stepT=null;
+function saveSteps(){clearTimeout(stepT);const v=Math.max(0,Math.min(60000,Math.round(num($('#steps-input').value))));const d=clone(day(S.sel));if(d.steps===v)return;d.steps=v;setDay(S.sel,d)}
+$('#steps-input').addEventListener('input',()=>{clearTimeout(stepT);stepT=setTimeout(saveSteps,900)});
+$('#steps-input').addEventListener('change',saveSteps);
+$('#steps-input').addEventListener('blur',saveSteps);
+
+function syncDates(){$('#w-date').value=S.sel;$('#b-date').value=S.sel;$('#w-date').max=today();$('#b-date').max=today()}
+
+document.addEventListener('change',e=>{
+  const t=e.target; if(t&&t.id&&t.id.startsWith('rem-on-')){const li=t.closest('.rem');if(li)li.classList.toggle('off',!t.checked)}
+});
+
+syncDates();render();
+initStore();
+initSample();
+if(NATIVE){
+  refreshNativeStatus();
+  pushReminders();
+  render();
+  syncSteps();
+  setInterval(syncSteps,5*60*1000);
+}
+})();
+</script>
+</body>
+</html>
