@@ -235,7 +235,18 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 .drop img{max-height:220px;border-radius:10px;object-fit:cover}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .route{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+details.route{display:block}
+details.route[open]>*:not(summary){margin-top:10px}
+details.route summary{cursor:pointer;list-style-position:inside}
 .route ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.cands{display:flex;flex-direction:column;gap:6px}
+.cands button{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;text-align:left;font-weight:600}
+.cands button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.cands .sc{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.portions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.portions button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 4px;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+.portions button span{font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.portions button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .res{display:flex;flex-direction:column;gap:10px}
 .res-item{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .res-item .top{display:flex;gap:10px;align-items:center}
@@ -540,17 +551,45 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
         <button class="btn" data-act="photo-pick" data-src="camera"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Камера</button>
         <button class="btn" data-act="photo-pick" data-src="gallery"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/></svg>Галерея</button>
       </div>
-      <label class="field">Уточнение (необязательно)
-        <input type="text" id="photo-hint" placeholder="например: рис 200 г, курица жареная на масле" maxlength="200">
-      </label>
-      <div class="row" id="api-route" hidden>
-        <button class="btn primary" style="flex:1" data-act="analyze" id="analyze-btn" disabled>Оценить калории</button>
-        <button class="btn" data-act="stop-analyze" id="stop-btn" hidden>Отмена</button>
+      <!-- on-device recognition -->
+      <div class="row note" id="rec-status" hidden></div>
+      <div id="rec-box" class="panel" hidden>
+        <div>
+          <div class="eyebrow" style="margin-bottom:8px">Похоже на</div>
+          <div class="cands" id="rec-cands" role="group" aria-label="Варианты блюда"></div>
+        </div>
+        <div class="selbox" id="rec-sel" hidden>
+          <label class="field">Название<input type="text" id="rec-name" maxlength="80"></label>
+          <div class="eyebrow">На 100 г</div>
+          <div class="grid4">
+            <label class="field">ккал<input type="number" inputmode="decimal" id="rec-k"></label>
+            <label class="field">Белки<input type="number" inputmode="decimal" id="rec-p"></label>
+            <label class="field">Жиры<input type="number" inputmode="decimal" id="rec-f"></label>
+            <label class="field">Углев.<input type="number" inputmode="decimal" id="rec-c"></label>
+          </div>
+          <div class="eyebrow">Порция</div>
+          <div class="portions" id="rec-portions" role="group" aria-label="Размер порции"></div>
+          <div class="grid2">
+            <label class="field">Порция, г<input type="number" inputmode="decimal" id="rec-grams"></label>
+            <div class="field">Получится<div class="out" id="rec-out">—</div></div>
+          </div>
+          <button class="btn primary" data-act="rec-add">Добавить</button>
+        </div>
+        <p class="note">Нейросеть в телефоне узнаёт главное блюдо на фото, а размер порции выбираешь ты. Если на тарелке несколько блюд, остальные добавь из списка.</p>
       </div>
-      <div class="route" id="claude-route">
-        <b id="claude-route-title">Через приложение Claude</b>
+
+      <details class="route" id="claude-box">
+        <summary><b id="claude-route-title">Точнее: с помощью Claude</b></summary>
+        <p class="note">Для тех, у кого есть Claude: он разберёт всю тарелку целиком и сам оценит вес каждого блюда.</p>
+        <label class="field">Уточнение (необязательно)
+          <input type="text" id="photo-hint" placeholder="например: рис 200 г, курица жареная на масле" maxlength="200">
+        </label>
+        <div class="row" id="api-route" hidden>
+          <button class="btn primary" style="flex:1" data-act="analyze" id="analyze-btn" disabled>Оценить по ключу API</button>
+          <button class="btn" data-act="stop-analyze" id="stop-btn" hidden>Отмена</button>
+        </div>
         <ol class="note">
-          <li>Нажми кнопку ниже и отправь фото в Claude. Текст запроса уже скопирован: если поле ввода пустое, вставь его.</li>
+          <li>Нажми «Отправить в Claude». Текст запроса уже скопирован: если поле ввода пустое, вставь его.</li>
           <li>Когда Claude ответит, скопируй его ответ целиком.</li>
           <li>Вернись сюда и нажми «Вставить ответ».</li>
         </ol>
@@ -558,9 +597,9 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
           <button class="btn" data-act="ask-claude" id="ask-claude-btn" disabled>Отправить в Claude</button>
           <button class="btn" data-act="paste-claude">Вставить ответ</button>
         </div>
-      </div>
-      <div class="row note" id="photo-status" hidden></div>
-      <div class="res" id="photo-res"></div>
+        <div class="row note" id="photo-status" hidden></div>
+        <div class="res" id="photo-res"></div>
+      </details>
     </div>
 
     <!-- barcode -->
@@ -628,6 +667,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="toast-msg"></span><button id="toast-undo" hidden>Вернуть</button></div>
 
+<!-- Russian names and values per 100 g for dishes the on-device model recognises -->
+<script src="food_db.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1085,7 +1126,7 @@ function renderApp(){
   $('.seg').style.setProperty('--segs',NATIVE?'4':'2');
   $('.addbar').style.gridTemplateColumns=NATIVE?'repeat(3,1fr)':'1fr';
   $('#api-route').hidden=!(NATIVE&&S.hasKey);
-  $('#claude-route-title').textContent=S.hasKey?'Или через приложение Claude':'Через приложение Claude';
+  $('#claude-route-title').textContent=S.foodModel?'Точнее: с помощью Claude':'Оценка с помощью Claude';
   $('#ask-claude-btn').textContent=S.claudeApp?'Отправить в Claude':'Поделиться фото';
 }
 
@@ -1141,6 +1182,7 @@ function refreshNativeStatus(){
   S.notif=bridge('notificationsStatus')||'denied';
   S.hasKey=bridge('hasApiKey')===true;
   S.claudeApp=bridge('claudeInstalled')===true;
+  S.foodModel=bridge('foodModelAvailable')===true&&!!window.FOOD_DB;
 }
 function syncSteps(){if(NATIVE&&S.stepsStatus==='granted')bridge('fetchSteps',addDays(today(),-13),today())}
 
@@ -1245,7 +1287,67 @@ window.__onPhoto=function(res){
   S.photoReady=true;S.photoItems=[];
   const img=$('#photo-preview');img.src=res.preview;img.hidden=false;$('#drop-text').hidden=true;
   $('#analyze-btn').disabled=false;$('#ask-claude-btn').disabled=false;$('#photo-res').innerHTML='';photoStatus('',false);
+  resetRec();
+  if(S.foodModel){recStatus('Распознаю блюдо…',true);bridge('recognizeFood')}
+  else $('#claude-box').open=true;
 };
+
+/* on-device recognition: the model names the dish, FOOD_DB gives Russian name and values per 100 g */
+function recStatus(msg,busy){const el=$('#rec-status');el.hidden=!msg;el.innerHTML=(busy?'<span class="spin"></span>':'')+'<span>'+esc(msg||'')+'</span>'}
+function resetRec(){S.recCands=[];S.recPick=null;$('#rec-box').hidden=true;$('#rec-sel').hidden=true;$('#rec-cands').innerHTML='';recStatus('',false)}
+function foodInfo(label,index){
+  const db=window.FOOD_DB||{};
+  const key=String(label||'').trim().toLowerCase();
+  if(key&&db[key])return db[key];
+  const names=window.FOOD_LABELS;
+  if(names&&index!=null&&names[index]){const k2=String(names[index]).trim().toLowerCase();if(db[k2])return db[k2]}
+  return null;
+}
+window.__onRecognize=function(res){
+  if(!S.photoReady)return;
+  if(!res||!res.ok){recStatus('Не получилось распознать фото. Попробуй другое фото или найди блюдо в списке.',false);return}
+  const cands=[],seen={};
+  for(const l of res.labels||[]){
+    const info=foodInfo(l.label,l.index); if(!info||seen[info[0]])continue;
+    seen[info[0]]=1;cands.push({n:info[0],k:info[1],p:info[2],f:info[3],c:info[4],g:info[5]||200,score:l.score});
+    if(cands.length>=5)break;
+  }
+  S.recCands=cands;
+  if(!cands.length){
+    recStatus('Не получилось узнать блюдо. Сними ближе и сверху или найди блюдо в списке.',false);
+    $('#rec-box').hidden=true;return;
+  }
+  recStatus('',false);
+  $('#rec-box').hidden=false;
+  $('#rec-cands').innerHTML=cands.map((c,i)=>'<button data-act="rec-pick" data-i="'+i+'" aria-pressed="false"><span>'+esc(c.n)+'</span><span class="sc">'+Math.max(1,Math.round(c.score*100))+'%</span></button>').join('')+
+    '<button data-act="rec-none"><span>Ничего из этого</span><span class="sc">найти в списке</span></button>';
+  pickRec(0);
+};
+function pickRec(i){
+  const c=S.recCands[i]; if(!c)return;
+  S.recPick=c;
+  $$('#rec-cands [data-act="rec-pick"]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===i)));
+  $('#rec-sel').hidden=false;
+  $('#rec-name').value=c.n;
+  $('#rec-k').value=c.k;$('#rec-p').value=c.p;$('#rec-f').value=c.f;$('#rec-c').value=c.c;
+  const sizes=[['Маленькая',Math.round(c.g*0.7/10)*10],['Средняя',c.g],['Большая',Math.round(c.g*1.4/10)*10]];
+  $('#rec-portions').innerHTML=sizes.map((s,j)=>'<button data-act="rec-portion" data-g="'+s[1]+'" aria-pressed="'+(j===1)+'">'+s[0]+'<span>'+fmt(s[1])+' г</span></button>').join('');
+  $('#rec-grams').value=c.g;updateRecOut();
+}
+function recItem(){
+  const g=num($('#rec-grams').value),k=g/100;
+  return {name:$('#rec-name').value.trim()||(S.recPick&&S.recPick.n)||'Блюдо',grams:g,kcal:num($('#rec-k').value)*k,p:num($('#rec-p').value)*k,f:num($('#rec-f').value)*k,c:num($('#rec-c').value)*k};
+}
+function updateRecOut(){const it=recItem();$('#rec-out').textContent=fmt(it.kcal)+' ккал'}
+function addRecognized(){
+  const it=recItem();
+  if(!(it.grams>0)){toast('Укажи вес порции');return}
+  if(!(it.kcal>0)){toast('Укажи калорийность на 100 г');return}
+  if(!addFoods([it]))return;
+  resetRec();S.photoReady=false;
+  $('#analyze-btn').disabled=true;$('#ask-claude-btn').disabled=true;
+  $('#photo-preview').hidden=true;$('#drop-text').hidden=false;
+}
 function analyze(){
   if(!S.photoReady||!S.hasKey)return;
   const req=++S.photoReq;
@@ -1284,6 +1386,7 @@ window.__onClipboard=function(text){
   const items=parseItems(text);
   if(items===null){toast('В скопированном тексте нет данных о еде. Скопируй ответ Claude целиком.');return}
   if(S.panel!=='photo'||$('#sheet').hidden)openSheet(null,'photo');
+  $('#claude-box').open=true;
   showPhotoItems(items);
 };
 function parseItems(text){
@@ -1320,6 +1423,7 @@ function addPhoto(){
   S.photoItems=[];S.photoReady=false;$('#photo-res').innerHTML='';photoStatus('',false);
   $('#analyze-btn').disabled=true;$('#ask-claude-btn').disabled=true;
   $('#photo-preview').hidden=true;$('#drop-text').hidden=false;$('#photo-hint').value='';
+  resetRec();
 }
 
 /* ---------- barcode ---------- */
@@ -1430,6 +1534,10 @@ document.addEventListener('click',ev=>{
   else if(a==='ask-claude'){askClaude()}
   else if(a==='paste-claude'){pasteClaude()}
   else if(a==='add-photo'){addPhoto()}
+  else if(a==='rec-pick'){pickRec(+b.dataset.i)}
+  else if(a==='rec-none'){setPanel('list');$('#food-search').value='';renderPresets();$('#food-search').focus()}
+  else if(a==='rec-portion'){$('#rec-grams').value=b.dataset.g;$$('#rec-portions button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));updateRecOut()}
+  else if(a==='rec-add'){addRecognized()}
   else if(a==='scan'){bcStatus('',false);bridge('scanBarcode')}
   else if(a==='bc-lookup'){lookupCode($('#bc-code').value)}
   else if(a==='bc-add'){addBarcodeFood()}
@@ -1481,6 +1589,8 @@ document.addEventListener('change',e=>{
 $('#food-search').addEventListener('input',renderPresets);
 $('#sel-grams').addEventListener('input',updateSel);
 ['#bc-k','#bc-p','#bc-f','#bc-c','#bc-grams'].forEach(s=>$(s).addEventListener('input',updateBcOut));
+['#rec-k','#rec-p','#rec-f','#rec-c'].forEach(s=>$(s).addEventListener('input',updateRecOut));
+$('#rec-grams').addEventListener('input',()=>{$$('#rec-portions button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.g===$('#rec-grams').value)));updateRecOut()});
 $('#bc-code').addEventListener('keydown',e=>{if(e.key==='Enter')lookupCode($('#bc-code').value)});
 $('#w-type').addEventListener('change',updateWkHint);
 $('#w-min').addEventListener('input',updateWkHint);

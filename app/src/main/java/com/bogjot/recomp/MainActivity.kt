@@ -352,6 +352,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun foodModelAvailable(): Boolean = FoodRecognizer.available(this@MainActivity)
+
+        @JavascriptInterface
+        fun recognizeFood() {
+            runOnUiThread {
+                FoodRecognizer.recognize(this@MainActivity) { result -> callJs("__onRecognize", result) }
+            }
+        }
+
+        @JavascriptInterface
         fun hasApiKey(): Boolean = !aiPrefs().getString("key", "").isNullOrBlank()
 
         @JavascriptInterface
