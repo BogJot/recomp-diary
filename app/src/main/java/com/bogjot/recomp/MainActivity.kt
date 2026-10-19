@@ -2,6 +2,8 @@ package com.bogjot.recomp
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -14,14 +16,19 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewAssetLoader
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -34,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var steps: StepsRepository
     private var pageReady = false
+    private var captureUri: Uri? = null
 
     private val stepsPermissionLauncher = registerForActivityResult(
         PermissionController.createRequestPermissionResultContract()
@@ -47,6 +55,19 @@ class MainActivity : AppCompatActivity() {
     ) { granted: Boolean ->
         if (granted) Reminders.scheduleAll(this)
         callJs("window.__onNotifStatus && window.__onNotifStatus(${JSONObject.quote(notificationStatus())})")
+    }
+
+    private val takePictureLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { saved: Boolean ->
+        val uri = captureUri
+        if (saved && uri != null) preparePhoto(uri)
+    }
+
+    private val pickPhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) preparePhoto(uri)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -118,6 +139,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun callJs(function: String, payload: JSONObject) {
+        callJs("window.$function && window.$function($payload)")
+    }
+
     private fun notificationStatus(): String =
         if (NotificationManagerCompat.from(this).areNotificationsEnabled()) "granted" else "denied"
 
@@ -166,6 +191,38 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun preparePhoto(uri: Uri) {
+        lifecycleScope.launch {
+            val preview = withContext(Dispatchers.IO) {
+                try {
+                    PhotoStore.prepare(applicationContext, uri)
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+            val result = JSONObject()
+            if (preview != null) result.put("ok", true).put("preview", preview)
+            else result.put("ok", false).put("error", "unreadable")
+            callJs("__onPhoto", result)
+        }
+    }
+
+    private fun aiPrefs() = getSharedPreferences("ai", MODE_PRIVATE)
+
+    private fun isInstalled(pkg: String): Boolean = try {
+        packageManager.getPackageInfo(pkg, 0)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun lookupAndReport(code: String) {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { FoodFacts.lookup(code) }
+            callJs("__onBarcode", result)
+        }
+    }
+
     /** Methods the diary page calls through window.AndroidBridge. They run on a background thread. */
     inner class Bridge {
         private val dataFile: File get() = File(filesDir, "diary.json")
@@ -189,6 +246,15 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             false
         }
+
+        @JavascriptInterface
+        fun appVersion(): String = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+
+        // ----- steps -----
 
         @JavascriptInterface
         fun stepsStatus(): String = runBlocking { steps.status() }
@@ -221,9 +287,11 @@ class MainActivity : AppCompatActivity() {
                 val days = withContext(Dispatchers.IO) { steps.dailySteps(from, to) }
                 val json = JSONObject()
                 for ((date, count) in days) json.put(date, count)
-                webView.evaluateJavascript("window.__onSteps && window.__onSteps($json)", null)
+                callJs("__onSteps", json)
             }
         }
+
+        // ----- reminders -----
 
         @JavascriptInterface
         fun notificationsStatus(): String = notificationStatus()
@@ -259,15 +327,141 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun appVersion(): String = try {
-            packageManager.getPackageInfo(packageName, 0).versionName ?: ""
-        } catch (_: Exception) {
-            ""
+        fun getReminders(): String = Reminders.raw(this@MainActivity)
+
+        // ----- photo -----
+
+        @JavascriptInterface
+        fun pickPhoto(source: String) {
+            runOnUiThread {
+                try {
+                    if (source == "camera") {
+                        val file = PhotoStore.captureFile(this@MainActivity)
+                        val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", file)
+                        captureUri = uri
+                        takePictureLauncher.launch(uri)
+                    } else {
+                        pickPhotoLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }
+                } catch (_: Exception) {
+                    callJs("__onPhoto", JSONObject().put("ok", false).put("error", if (source == "camera") "no_camera" else "unreadable"))
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun hasApiKey(): Boolean = !aiPrefs().getString("key", "").isNullOrBlank()
+
+        @JavascriptInterface
+        fun setApiKey(key: String) {
+            aiPrefs().edit().putString("key", key.trim()).apply()
+        }
+
+        @JavascriptInterface
+        fun analyzePhoto(prompt: String) {
+            val key = aiPrefs().getString("key", "")?.trim().orEmpty()
+            val photo = PhotoStore.currentFile(this@MainActivity)
+            if (key.isEmpty()) {
+                callJs("__onPhotoResult", JSONObject().put("ok", false).put("error", "no_key"))
+                return
+            }
+            if (!PhotoStore.hasCurrent(this@MainActivity)) {
+                callJs("__onPhotoResult", JSONObject().put("ok", false).put("error", "no_photo"))
+                return
+            }
+            lifecycleScope.launch {
+                val result = withContext(Dispatchers.IO) { ClaudeApi.analyzePhoto(key, photo, prompt) }
+                callJs("__onPhotoResult", result)
+            }
+        }
+
+        @JavascriptInterface
+        fun claudeInstalled(): Boolean = isInstalled(CLAUDE_PACKAGE)
+
+        @JavascriptInterface
+        fun sharePhotoToClaude(prompt: String) {
+            runOnUiThread {
+                val activity = this@MainActivity
+                val file = PhotoStore.currentFile(activity)
+                if (!file.exists()) return@runOnUiThread
+                getSystemService(ClipboardManager::class.java)
+                    ?.setPrimaryClip(ClipData.newPlainText("Запрос для Claude", prompt))
+                val uri = FileProvider.getUriForFile(activity, "$packageName.files", file)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "image/jpeg"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_TEXT, prompt)
+                    clipData = ClipData.newRawUri("photo", uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                try {
+                    startActivity(Intent(send).setPackage(CLAUDE_PACKAGE))
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent.createChooser(send, "Отправить фото"))
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun readClipboard() {
+            runOnUiThread {
+                val clip = getSystemService(ClipboardManager::class.java)?.primaryClip
+                val text = if (clip != null && clip.itemCount > 0) {
+                    clip.getItemAt(0).coerceToText(this@MainActivity)?.toString() ?: ""
+                } else {
+                    ""
+                }
+                callJs("window.__onClipboard && window.__onClipboard(${JSONObject.quote(text)})")
+            }
+        }
+
+        // ----- barcode -----
+
+        @JavascriptInterface
+        fun scanBarcode() {
+            runOnUiThread {
+                val options = GmsBarcodeScannerOptions.Builder()
+                    .setBarcodeFormats(
+                        Barcode.FORMAT_EAN_13,
+                        Barcode.FORMAT_EAN_8,
+                        Barcode.FORMAT_UPC_A,
+                        Barcode.FORMAT_UPC_E
+                    )
+                    .build()
+                try {
+                    GmsBarcodeScanning.getClient(this@MainActivity, options)
+                        .startScan()
+                        .addOnSuccessListener { barcode ->
+                            val code = barcode.rawValue.orEmpty()
+                            if (code.isEmpty()) {
+                                callJs("window.__onBarcodeScanError && window.__onBarcodeScanError('failed')")
+                            } else {
+                                callJs("window.__onBarcodeScanned && window.__onBarcodeScanned(${JSONObject.quote(code)})")
+                            }
+                        }
+                        .addOnFailureListener {
+                            callJs("window.__onBarcodeScanError && window.__onBarcodeScanError('failed')")
+                        }
+                } catch (_: Exception) {
+                    callJs("window.__onBarcodeScanError && window.__onBarcodeScanError('unavailable')")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun lookupBarcode(code: String) {
+            lookupAndReport(code)
         }
     }
 
     companion object {
         const val APP_HOST = "appassets.androidplatform.net"
         const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
+        const val CLAUDE_PACKAGE = "com.anthropic.claude"
     }
 }
