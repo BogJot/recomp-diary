@@ -243,6 +243,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
 .cands button{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;text-align:left;font-weight:600}
 .cands button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .cands .sc{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cands small.en{display:block;font-size:11px;font-weight:500;color:var(--muted)}
 .portions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .portions button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 4px;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
 .portions button span{font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -1296,20 +1297,21 @@ window.__onPhoto=function(res){
 function recStatus(msg,busy){const el=$('#rec-status');el.hidden=!msg;el.innerHTML=(busy?'<span class="spin"></span>':'')+'<span>'+esc(msg||'')+'</span>'}
 function resetRec(){S.recCands=[];S.recPick=null;$('#rec-box').hidden=true;$('#rec-sel').hidden=true;$('#rec-cands').innerHTML='';recStatus('',false)}
 function foodInfo(label,index){
-  const db=window.FOOD_DB||{};
-  const key=String(label||'').trim().toLowerCase();
-  if(key&&db[key])return db[key];
-  const names=window.FOOD_LABELS;
-  if(names&&index!=null&&names[index]){const k2=String(names[index]).trim().toLowerCase();if(db[k2])return db[k2]}
-  return null;
+  // The model reports either the English dish name or a knowledge-graph id; the index always maps to FOOD_LABELS.
+  const db=window.FOOD_DB||{}, names=window.FOOD_LABELS||[];
+  let en=String(label||'').trim();
+  if(!en||en.charAt(0)==='/'||!db[en.toLowerCase()]){if(index!=null&&names[index])en=String(names[index]).trim()}
+  const info=db[en.toLowerCase()];
+  return info?{info,en}:null;
 }
 window.__onRecognize=function(res){
   if(!S.photoReady)return;
   if(!res||!res.ok){recStatus('Не получилось распознать фото. Попробуй другое фото или найди блюдо в списке.',false);return}
   const cands=[],seen={};
   for(const l of res.labels||[]){
-    const info=foodInfo(l.label,l.index); if(!info||seen[info[0]])continue;
-    seen[info[0]]=1;cands.push({n:info[0],k:info[1],p:info[2],f:info[3],c:info[4],g:info[5]||200,score:l.score});
+    const hit=foodInfo(l.label,l.index); if(!hit)continue;
+    const info=hit.info; if(seen[info[0]])continue;
+    seen[info[0]]=1;cands.push({n:info[0],k:info[1],p:info[2],f:info[3],c:info[4],g:info[5]||200,score:l.score,group:!!info[6],en:hit.en});
     if(cands.length>=5)break;
   }
   S.recCands=cands;
@@ -1319,7 +1321,8 @@ window.__onRecognize=function(res){
   }
   recStatus('',false);
   $('#rec-box').hidden=false;
-  $('#rec-cands').innerHTML=cands.map((c,i)=>'<button data-act="rec-pick" data-i="'+i+'" aria-pressed="false"><span>'+esc(c.n)+'</span><span class="sc">'+Math.max(1,Math.round(c.score*100))+'%</span></button>').join('')+
+  $('#rec-cands').innerHTML=cands.map((c,i)=>'<button data-act="rec-pick" data-i="'+i+'" aria-pressed="false"><span>'+esc(c.n)+
+      (c.group?'<small class="en">'+esc(c.en)+'</small>':'')+'</span><span class="sc">'+Math.max(1,Math.round(c.score*100))+'%</span></button>').join('')+
     '<button data-act="rec-none"><span>Ничего из этого</span><span class="sc">найти в списке</span></button>';
   pickRec(0);
 };
