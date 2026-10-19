@@ -16,6 +16,17 @@ android {
         targetSdk = 34
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
+        // Phones only: skip the x86 builds of native libraries meant for emulators.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+    }
+
+    // Compress native libraries inside the APK so the download is smaller.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 
     // One fixed key for every build: updates install over the previous version and keep the data.
