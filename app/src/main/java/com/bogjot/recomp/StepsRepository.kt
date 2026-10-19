@@ -14,6 +14,12 @@ class StepsRepository(private val context: Context) {
 
     companion object {
         val PERMISSIONS: Set<String> = setOf(HealthPermission.getReadPermission(StepsRecord::class))
+
+        /** Days per Health Connect request. */
+        private const val CHUNK_DAYS = 92L
+
+        /** The charts never need more than about three years at once. */
+        private const val MAX_DAYS = 1100L
     }
 
     private fun sdkStatus(): Int = try {
@@ -34,26 +40,53 @@ class StepsRepository(private val context: Context) {
         else -> "unavailable"
     }
 
-    /** Steps per local calendar day, inclusive, keyed by "YYYY-MM-DD". */
+    /**
+     * Steps per local calendar day, inclusive, keyed by "YYYY-MM-DD".
+     * Long ranges (the year chart) are read in chunks, so one failing chunk does not lose the rest.
+     */
     suspend fun dailySteps(from: String, to: String): Map<String, Long> {
         val result = LinkedHashMap<String, Long>()
         if (sdkStatus() != HealthConnectClient.SDK_AVAILABLE) return result
-        try {
-            val client = HealthConnectClient.getOrCreate(context)
-            val start = LocalDate.parse(from).atStartOfDay()
-            val end = LocalDate.parse(to).plusDays(1).atStartOfDay()
-            val groups = client.aggregateGroupByPeriod(
-                AggregateGroupByPeriodRequest(
-                    metrics = setOf(StepsRecord.COUNT_TOTAL),
-                    timeRangeFilter = TimeRangeFilter.between(start, end),
-                    timeRangeSlicer = Period.ofDays(1)
-                )
-            )
-            for (group in groups) {
-                val count = group.result[StepsRecord.COUNT_TOTAL] ?: 0L
-                result[group.startTime.toLocalDate().toString()] = count
-            }
+        val client = try {
+            HealthConnectClient.getOrCreate(context)
         } catch (_: Exception) {
+            return result
+        }
+        val last = try {
+            LocalDate.parse(to)
+        } catch (_: Exception) {
+            return result
+        }
+        val requested = try {
+            LocalDate.parse(from)
+        } catch (_: Exception) {
+            return result
+        }
+        val earliest = last.minusDays(MAX_DAYS - 1)
+        val first = if (requested.isBefore(earliest)) earliest else requested
+        // Newest chunk first: the days people look at most arrive even if older history is refused.
+        var chunkEnd = last
+        while (!chunkEnd.isBefore(first)) {
+            val candidate = chunkEnd.minusDays(CHUNK_DAYS - 1)
+            val chunkStart = if (candidate.isBefore(first)) first else candidate
+            try {
+                val groups = client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(
+                        metrics = setOf(StepsRecord.COUNT_TOTAL),
+                        timeRangeFilter = TimeRangeFilter.between(
+                            chunkStart.atStartOfDay(),
+                            chunkEnd.plusDays(1).atStartOfDay()
+                        ),
+                        timeRangeSlicer = Period.ofDays(1)
+                    )
+                )
+                for (group in groups) {
+                    val count = group.result[StepsRecord.COUNT_TOTAL] ?: 0L
+                    result[group.startTime.toLocalDate().toString()] = count
+                }
+            } catch (_: Exception) {
+            }
+            chunkEnd = chunkStart.minusDays(1)
         }
         return result
     }

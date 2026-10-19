@@ -17,6 +17,7 @@
   --accent:#2446d8; --accent-ink:#ffffff; --accent-soft:#e2e7fb;
   --protein:#d0453a; --fat:#bf8210; --carb:#14897a; --water:#1670aa; --water-ink:#ffffff;
   --good:#1b7a45; --good-soft:#ddf1e4; --warn:#b0460f; --warn-soft:#fbe7da;
+  --bar:#2446d8;
   --f-display:"Unbounded","Manrope",system-ui,sans-serif;
   --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:16px;
@@ -26,12 +27,12 @@
   --bg:#0d1116; --surface:#161c24; --sunk:#1c232d; --ink:#e7ecf2; --muted:#94a0b0; --line:#2a333f;
   --accent:#7d97ff; --accent-ink:#0d1116; --accent-soft:#1e2948;
   --protein:#f0695b; --fat:#e8ae48; --carb:#3cc1ad; --water:#5bb8ef; --water-ink:#0d1116;
-  --good:#52c486; --good-soft:#15301f; --warn:#f08b52; --warn-soft:#3a2317; color-scheme:dark}}
+  --good:#52c486; --good-soft:#15301f; --warn:#f08b52; --warn-soft:#3a2317; --bar:#6f8af8; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0d1116; --surface:#161c24; --sunk:#1c232d; --ink:#e7ecf2; --muted:#94a0b0; --line:#2a333f;
   --accent:#7d97ff; --accent-ink:#0d1116; --accent-soft:#1e2948;
   --protein:#f0695b; --fat:#e8ae48; --carb:#3cc1ad; --water:#5bb8ef; --water-ink:#0d1116;
-  --good:#52c486; --good-soft:#15301f; --warn:#f08b52; --warn-soft:#3a2317; color-scheme:dark}
+  --good:#52c486; --good-soft:#15301f; --warn:#f08b52; --warn-soft:#3a2317; --bar:#6f8af8; color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -194,6 +195,44 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 .chart .lbl{font-weight:700;fill:var(--ink);font-size:12px}
 .empty{padding:14px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--muted);background:var(--sunk)}
 
+/* charts tab: one range control and period switcher scope both charts */
+.period{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
+.period .icon-btn{width:44px;height:44px;background:var(--surface);border:1px solid var(--line)}
+.period .icon-btn:disabled{opacity:.35}
+.period .mid{text-align:center;min-width:0}
+.period .ttl{font-family:var(--f-display);font-weight:600;font-size:15px;line-height:1.3}
+/* fixed-height readout: tapping a bar never shifts the chart under the finger */
+.readout{display:flex;flex-direction:column;gap:3px;min-height:112px}
+.readout .ro-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+.readout .ro-top .mini{flex:none}
+.readout .val{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.readout .big-stat{font-variant-numeric:normal}
+.readout .unit{font-size:14px;font-weight:700;color:var(--muted)}
+.readout .cap{font-size:13px;color:var(--muted)}
+.bars{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.bars text{font-family:var(--f-body);font-size:11px;fill:var(--muted)}
+.bars text.now{fill:var(--ink);font-weight:800}
+.bars .grid{stroke:var(--line);stroke-width:1}
+.bars .bar{fill:var(--bar);transition:opacity .15s ease}
+.bars.has-sel .bar{opacity:.35}
+.bars.has-sel .bar.sel{opacity:1}
+.bars .selcol{fill:var(--sunk)}
+.bars .norm{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 3;opacity:.6}
+.bars .norm-l{fill:var(--ink);font-weight:700;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.bars .hit{fill:transparent;cursor:pointer}
+.wdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wday{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);font-weight:700;min-width:0}
+.wday b{font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wday .col{width:100%;max-width:12px;height:32px;display:flex;align-items:flex-end}
+.wday .col span{display:block;width:100%;background:var(--bar);opacity:.55;border-radius:3px 3px 0 0}
+details.list summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);padding:2px 0}
+details.list[open] summary{margin-bottom:4px}
+.tbl{list-style:none;margin:0;padding:0}
+.tbl li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tbl li:last-child{border-bottom:0}
+.tbl .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl .v.none{font-weight:500;color:var(--muted)}
+
 /* profile */
 .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
 .okbox{background:var(--good-soft);color:var(--good);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
@@ -217,8 +256,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-l
 /* nav */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-nav.tabs .in{max-width:540px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-nav.tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;font-size:11px;font-weight:700;color:var(--muted);min-height:52px}
+nav.tabs .in{max-width:540px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+nav.tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;font-size:11px;font-weight:700;color:var(--muted);min-height:52px;min-width:0;white-space:nowrap}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
 
@@ -355,6 +394,44 @@ details.route summary{cursor:pointer;list-style-position:inside}
       <p class="note" id="steps-note"></p>
       <p class="note" id="bal-note"></p>
     </div>
+  </section>
+
+  <!-- ===== CHARTS ===== -->
+  <section id="view-charts" class="view" hidden>
+    <h1>График</h1>
+    <div class="seg" id="range-seg" style="--segs:5" role="group" aria-label="Период">
+      <button data-act="range" data-r="week" aria-pressed="true">Неделя</button>
+      <button data-act="range" data-r="month" aria-pressed="false">Месяц</button>
+      <button data-act="range" data-r="q" aria-pressed="false">3 мес</button>
+      <button data-act="range" data-r="half" aria-pressed="false">6 мес</button>
+      <button data-act="range" data-r="year" aria-pressed="false">Год</button>
+    </div>
+    <div class="period">
+      <button class="icon-btn" data-act="per-prev" id="per-prev" aria-label="Раньше"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="mid"><div class="eyebrow" id="per-eyebrow">Эта неделя</div><div class="ttl" id="per-title">—</div></div>
+      <button class="icon-btn" data-act="per-next" id="per-next" aria-label="Позже"><svg class="i" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+    </div>
+
+    <div class="card">
+      <h2>Калории</h2>
+      <div class="readout" id="kc-readout" aria-live="polite"></div>
+      <div id="kc-chart"></div>
+      <div id="kc-wdays-box" hidden>
+        <div class="eyebrow" style="margin-bottom:8px">По дням недели, в среднем</div>
+        <div class="wdays" id="kc-wdays"></div>
+      </div>
+      <details class="list"><summary>Списком</summary><ul class="tbl" id="kc-table"></ul></details>
+    </div>
+
+    <div class="card">
+      <h2>Шаги</h2>
+      <div class="readout" id="st-readout" aria-live="polite"></div>
+      <div id="st-chart"></div>
+      <p class="note" id="st-note" hidden></p>
+      <button class="btn" data-act="connect-steps" id="st-connect" hidden>Подключить шаги из Health Connect</button>
+      <details class="list"><summary>Списком</summary><ul class="tbl" id="st-table"></ul></details>
+    </div>
+    <p class="note" style="padding:0 2px">Нажми на столбик или проведи по графику пальцем, чтобы увидеть точные цифры.</p>
   </section>
 
   <!-- ===== WORKOUTS ===== -->
@@ -516,6 +593,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
 <nav class="tabs" aria-label="Разделы">
   <div class="in">
     <button data-act="tab" data-tab="today" aria-current="page"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg>Еда</button>
+    <button data-act="tab" data-tab="charts"><svg class="i" viewBox="0 0 24 24"><path d="M5.5 19.5v-6M10 19.5v-14M14.5 19.5v-9M19 19.5v-11"/></svg>График</button>
     <button data-act="tab" data-tab="workouts"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>Тренировки</button>
     <button data-act="tab" data-tab="progress"><svg class="i" viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg>Прогресс</button>
     <button data-act="tab" data-tab="profile"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5"/></svg>Профиль</button>
@@ -741,7 +819,8 @@ const PRESETS=[
 
 const S={docs:{},sel:today(),tab:'today',loaded:false,cal:null,panel:'list',pick:null,
   stepsStatus:'unknown',notif:'unknown',remDraft:null,lastToday:today(),hasKey:false,claudeApp:false,
-  photoReady:false,photoReq:0,lastPrompt:'',bc:null,normsTouched:false,photoItems:[]};
+  photoReady:false,photoReq:0,lastPrompt:'',bc:null,normsTouched:false,photoItems:[],
+  range:'week',roff:0,rsel:null,chart:null,stepsFrom:null,noClickUntil:0};
 
 /* ---------- derived ---------- */
 function settings(){return Object.assign({},DEFAULTS,S.docs.settings||{})}
@@ -809,7 +888,7 @@ function toast(msg,undo){
 }
 
 /* ---------- render ---------- */
-function render(){renderToday();renderWorkouts();renderProgress();renderGoalInfo();renderApp();renderStore()}
+function render(){renderToday();renderWorkouts();renderProgress();renderGoalInfo();renderApp();renderStore();renderCharts()}
 
 function renderStore(){
   if(NATIVE&&S.ver==null){S.ver=bridge('appVersion')||''}
@@ -1012,6 +1091,217 @@ function renderProgress(){
     '<button class="icon-btn" data-act="del-body" data-date="'+e.date+'" aria-label="Удалить замер">'+X_ICON+'</button></li>').join('');
 }
 
+/* ---------- charts tab ---------- */
+// week/month: a bar per day; 3 and 6 months: a bar per week; year: a bar per month (averages per recorded day)
+const RANGES={week:{eb:'Эта неделя',name:'Неделя'},month:{eb:'Этот месяц',name:'Месяц'},
+  q:{weeks:13,eb:'Последние 3 месяца',name:'3 месяца'},half:{weeks:26,eb:'Последние 6 месяцев',name:'6 месяцев'},
+  year:{eb:'Последние 12 месяцев',name:'12 месяцев'}};
+const MON_T=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const f1=n=>(Math.round(n*10)/10).toString();
+const dayDays=n=>n+' '+plural(n,'день','дня','дней');
+function spanTitle(a,b,short){
+  const A=parseD(a),B=parseD(b),cy=parseD(today()).getFullYear(),M=short?MON_S:MON_G;
+  if(A.getFullYear()!==B.getFullYear())return A.getDate()+' '+MON_S[A.getMonth()]+' '+A.getFullYear()+' – '+B.getDate()+' '+MON_S[B.getMonth()]+' '+B.getFullYear();
+  const yr=B.getFullYear()!==cy?' '+B.getFullYear():'';
+  if(A.getMonth()===B.getMonth())return A.getDate()+'–'+B.getDate()+' '+M[B.getMonth()]+yr;
+  return A.getDate()+' '+M[A.getMonth()]+' – '+B.getDate()+' '+M[B.getMonth()]+yr;
+}
+function monthTitle(ds){const d=parseD(ds),cy=parseD(today()).getFullYear();return MON_N[d.getMonth()]+(d.getFullYear()!==cy?' '+d.getFullYear():'')}
+function dayTitle(ds){const d=parseD(ds),cy=parseD(today()).getFullYear();return WDS[isoDow(d)-1]+', '+d.getDate()+' '+MON_G[d.getMonth()]+(d.getFullYear()!==cy?' '+d.getFullYear():'')}
+function chartWindow(){
+  const T=today(), t=parseD(T), r=S.range, off=S.roff, B=[];
+  let start,end,kind,title;
+  if(r==='week'){
+    start=addDays(mondayOf(T),-7*off); end=addDays(start,6); kind='day';
+    for(let i=0;i<7;i++){const d=addDays(start,i);B.push({start:d,end:d,tick:WDS[i]})}
+    title=spanTitle(start,end);
+  }else if(r==='month'){
+    const y=t.getFullYear(), m=t.getMonth()-off;
+    start=dstr(new Date(y,m,1)); end=dstr(new Date(y,m+1,0)); kind='day';
+    for(let d=start;d<=end;d=addDays(d,1)){const n=parseD(d).getDate();B.push({start:d,end:d,tick:n%7===1?String(n):''})}
+    const s=parseD(start); title=MON_N[s.getMonth()]+' '+s.getFullYear();
+  }else if(r==='q'||r==='half'){
+    const n=RANGES[r].weeks, lastMon=addDays(mondayOf(T),-7*n*off);
+    start=addDays(lastMon,-7*(n-1)); end=addDays(lastMon,6); kind='week';
+    for(let i=0;i<n;i++){const a=addDays(start,7*i);let tick='';
+      for(let k=0;k<7;k++){const d=parseD(addDays(a,k));if(d.getDate()===1){tick=MON_T[d.getMonth()];break}}
+      B.push({start:a,end:addDays(a,6),tick})}
+    title=spanTitle(start,end);
+  }else{
+    const y=t.getFullYear(), m=t.getMonth()-12*off;
+    for(let i=11;i>=0;i--){const a=new Date(y,m-i,1);B.push({start:dstr(a),end:dstr(new Date(y,m-i+1,0)),tick:MON_N[a.getMonth()].charAt(0)})}
+    start=B[0].start; end=B[11].end; kind='month';
+    const s=parseD(start), e=parseD(end);
+    title=cap(MON_T[s.getMonth()])+' '+s.getFullYear()+' – '+MON_T[e.getMonth()]+' '+e.getFullYear();
+  }
+  return {start,end,kind,title,buckets:B};
+}
+function dayVals(ds){const d=day(ds), t=d.foods.length?totals(d.foods):null;return {kc:t?t.kcal:null,p:t?t.p:0,st:d.steps>0?d.steps:null}}
+function bucketStats(w){
+  const T=today();
+  return w.buckets.map(b=>{
+    const o={start:b.start,end:b.end,tick:b.tick,days:0,future:b.start>T,kc:{n:0,sum:0,p:0,v:null},st:{n:0,sum:0,v:null}};
+    for(let d=b.start;d<=b.end&&d<=T;d=addDays(d,1)){
+      o.days++; const v=dayVals(d);
+      if(v.kc!=null){o.kc.n++;o.kc.sum+=v.kc;o.kc.p+=v.p}
+      if(v.st!=null){o.st.n++;o.st.sum+=v.st}
+    }
+    if(o.kc.n)o.kc.v=o.kc.sum/o.kc.n; if(o.st.n)o.st.v=o.st.sum/o.st.n;
+    return o;
+  });
+}
+function chartScale(stats,key,o){
+  const maxV=Math.max(o.norm||0,...stats.map(b=>b[key].v||0));
+  const hi=(maxV>0?maxV:o.empty)*1.12, step=niceStep(hi/4), ticks=[];
+  for(let v=0;v<=hi+1e-9;v+=step)ticks.push(v);
+  return {hi,ticks,L:Math.round(Math.max(...ticks.map(v=>o.tick(v).length))*6.3+10)};
+}
+// L is shared by both charts so the same day sits at the same x in each
+function barChart(id,w,stats,key,o,sc,L){
+  const box=$('#'+id), W=Math.max(260,Math.round(box.clientWidth||320)), H=184, hi=sc.hi, ticks=sc.ticks;
+  const R=6, T=10, Bm=24;
+  const x0=L, x1=W-R, y0=T, y1=H-Bm, n=stats.length, slot=(x1-x0)/n, bw=Math.max(2,Math.min(24,slot-2));
+  const F=v=>v.toFixed(1), Y=v=>y1-(v/hi)*(y1-y0), now=today();
+  let g='', bars='', xt='', hits='';
+  ticks.forEach(v=>{const y=F(Y(v));
+    g+='<line class="grid" x1="'+x0+'" x2="'+F(x1)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(x0-6)+'" y="'+(+y+4)+'" text-anchor="end">'+o.tick(v)+'</text>'});
+  stats.forEach((b,i)=>{
+    const cx=x0+slot*i+slot/2, v=b[key].v;
+    if(v>0){const h=Math.max(2,(v/hi)*(y1-y0)), x=cx-bw/2, y=y1-h, r=Math.min(4,bw/2,h);
+      bars+='<path class="bar" data-i="'+i+'" d="M'+F(x)+' '+F(y1)+'V'+F(y+r)+'A'+r+' '+r+' 0 0 1 '+F(x+r)+' '+F(y)+'H'+F(x+bw-r)+
+        'A'+r+' '+r+' 0 0 1 '+F(x+bw)+' '+F(y+r)+'V'+F(y1)+'Z"/>'}
+    if(b.tick)xt+='<text x="'+F(cx)+'" y="'+(H-7)+'" text-anchor="middle"'+(w.kind==='day'&&b.start===now?' class="now"':'')+'>'+b.tick+'</text>';
+    if(!b.future)hits+='<rect class="hit" data-act="cpick" data-i="'+i+'" x="'+F(x0+slot*i)+'" y="0" width="'+F(slot)+'" height="'+H+'"/>';
+  });
+  let norm='';
+  if(o.norm>0){const y=F(Y(o.norm));
+    norm='<line class="norm" x1="'+x0+'" x2="'+F(x1)+'" y1="'+y+'" y2="'+y+'"/><text class="norm-l" x="'+F(x1)+'" y="'+(+y-5)+'" text-anchor="end">норма '+fmt(o.norm)+'</text>'}
+  box.innerHTML='<svg class="bars" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(o.aria)+'"'+
+    ' data-w="'+W+'" data-x0="'+x0+'" data-slot="'+slot+'" data-n="'+n+'">'+
+    '<rect class="selcol" x="0" y="'+(y0-6)+'" width="'+F(slot)+'" height="'+F(y1-y0+12)+'" rx="6" visibility="hidden"/>'+
+    g+bars+'<line class="grid" x1="'+x0+'" x2="'+F(x1)+'" y1="'+F(y1)+'" y2="'+F(y1)+'"/>'+norm+xt+hits+'</svg>';
+}
+function normDiff(v,norm){
+  if(!(norm>0))return '';
+  const d=Math.round(v-norm);
+  return Math.abs(d)<=Math.max(50,norm*0.03)?'почти ровно по норме':'на '+fmt(Math.abs(d))+' ккал '+(d>0?'выше':'ниже')+' нормы';
+}
+function readoutHTML(eb,val,unit,cap,btn){
+  const c=Array.isArray(cap)?cap.filter(Boolean).join(' · '):cap;
+  return '<div class="ro-top"><div class="eyebrow">'+eb+'</div>'+(btn||'')+'</div>'+
+    '<div class="val"><span class="big-stat">'+val+'</span>'+(unit?'<span class="unit">'+unit+'</span>':'')+'</div>'+
+    '<div class="cap">'+c+'</div>';
+}
+function renderReadouts(){
+  const C=S.chart; if(!C)return;
+  const s=settings(), i=S.rsel, b=i!=null?C.stats[i]:null, kind=C.w.kind;
+  const stepsWord=v=>plural(Math.round(v),'шаг','шага','шагов');
+  let kc, st;
+  if(!b){
+    const k=C.tot.kc, sp=C.tot.st, days=C.tot.days;
+    kc=k.n?readoutHTML('В среднем за день',fmt(k.sum/k.n),'ккал',['Записи за '+dayDays(k.n)+' из '+days,normDiff(k.sum/k.n,s.kcal)])
+      :readoutHTML('В среднем за день','—','','За этот период еда не записана');
+    st=sp.n?readoutHTML('В среднем за день',fmt(sp.sum/sp.n),stepsWord(sp.sum/sp.n),'Данные за '+dayDays(sp.n)+' из '+days)
+      :readoutHTML('В среднем за день','—','','За этот период шагов нет');
+  }else if(kind==='day'){
+    const eb=b.start===today()?'Сегодня':dayTitle(b.start);
+    const open='<button class="mini" data-act="cday" data-date="'+b.start+'">Открыть день ›</button>';
+    kc=b.kc.v!=null?readoutHTML(eb,fmt(b.kc.v),'ккал',['Белок '+fmt(b.kc.p)+' г',normDiff(b.kc.v,s.kcal)],open)
+      :readoutHTML(eb,'—','','Еда не записана',open);
+    st=b.st.v!=null?readoutHTML(eb,fmt(b.st.v),stepsWord(b.st.v),'Это примерно '+fmt(stepsKcal(b.st.v))+' ккал')
+      :readoutHTML(eb,'—','','Нет данных о шагах');
+  }else{
+    const eb=kind==='week'?spanTitle(b.start,b.end,true):monthTitle(b.start);
+    const drill='<button class="mini" data-act="cdrill" data-i="'+i+'">По дням ›</button>';
+    kc=b.kc.v!=null?readoutHTML(eb,fmt(b.kc.v),'ккал',['В среднем за день','записи за '+dayDays(b.kc.n)+' из '+b.days,normDiff(b.kc.v,s.kcal)],drill)
+      :readoutHTML(eb,'—','','Еда не записана',drill);
+    st=b.st.v!=null?readoutHTML(eb,fmt(b.st.v),stepsWord(b.st.v),['В среднем за день','данные за '+dayDays(b.st.n)+' из '+b.days],drill)
+      :readoutHTML(eb,'—','','Нет данных о шагах',drill);
+  }
+  $('#kc-readout').innerHTML=kc; $('#st-readout').innerHTML=st;
+}
+function applySel(){
+  const i=S.rsel;
+  ['kc','st'].forEach(k=>{
+    const svg=$('#'+k+'-chart svg'); if(!svg)return;
+    svg.classList.toggle('has-sel',i!=null);
+    svg.querySelectorAll('.bar').forEach(p=>p.classList.toggle('sel',+p.getAttribute('data-i')===i));
+    const sc=svg.querySelector('.selcol');
+    if(i==null)sc.setAttribute('visibility','hidden');
+    else{sc.setAttribute('x',(+svg.getAttribute('data-x0')+i*+svg.getAttribute('data-slot')).toFixed(1));sc.setAttribute('visibility','visible')}
+  });
+  renderReadouts();
+}
+function selectAt(svg,clientX){
+  const r=svg.getBoundingClientRect(); if(!r.width||!S.chart)return;
+  const x=(clientX-r.left)*(+svg.getAttribute('data-w'))/r.width;
+  let i=Math.floor((x-+svg.getAttribute('data-x0'))/+svg.getAttribute('data-slot'));
+  i=Math.max(0,Math.min(S.chart.last,i));
+  if(i!==S.rsel){S.rsel=i;applySel()}
+}
+function renderWdays(w){
+  const box=$('#kc-wdays-box');
+  if(w.kind==='day'&&w.buckets.length===7){box.hidden=true;return}
+  const T=today(), acc=WDS.map(()=>({n:0,sum:0}));
+  for(let d=w.start;d<=w.end&&d<=T;d=addDays(d,1)){const v=dayVals(d).kc;if(v!=null){const a=acc[isoDow(parseD(d))-1];a.n++;a.sum+=v}}
+  const avg=acc.map(a=>a.n?a.sum/a.n:null), mx=Math.max(1,...avg.map(v=>v||0));
+  box.hidden=!avg.some(v=>v!=null);
+  $('#kc-wdays').innerHTML=avg.map((v,k)=>'<div class="wday"><b>'+(v!=null?fmt(v):'—')+'</b><div class="col">'+
+    (v!=null?'<span style="height:'+Math.max(6,v/mx*100).toFixed(1)+'%"></span>':'')+'</div><span>'+WDS[k]+'</span></div>').join('');
+}
+function renderTables(w,stats){
+  const label=b=>w.kind==='day'?dayTitle(b.start):w.kind==='week'?spanTitle(b.start,b.end,true):monthTitle(b.start);
+  const rows=(key,unit)=>stats.filter(b=>!b.future).slice().reverse().map(b=>{const v=b[key].v;
+    return '<li><span>'+label(b)+'</span>'+(v!=null?'<span class="v">'+fmt(v)+' '+unit+(w.kind==='day'?'':'/день')+'</span>':'<span class="v none">нет данных</span>')+'</li>'}).join('');
+  $('#kc-table').innerHTML=rows('kc','ккал');
+  $('#st-table').innerHTML=rows('st','шагов');
+}
+function renderCharts(){
+  if(S.tab!=='charts')return;
+  const w=chartWindow(), stats=bucketStats(w), s=settings(), T=today();
+  const tot={days:0,kc:{n:0,sum:0},st:{n:0,sum:0}};
+  let last=0;
+  stats.forEach((b,i)=>{if(!b.future)last=i;tot.days+=b.days;tot.kc.n+=b.kc.n;tot.kc.sum+=b.kc.sum;tot.st.n+=b.st.n;tot.st.sum+=b.st.sum});
+  S.chart={w,stats,tot,last};
+  if(S.rsel!=null&&S.rsel>last)S.rsel=null;
+
+  $$('#range-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.getAttribute('data-r')===S.range)));
+  $('#per-eyebrow').textContent=S.roff===0?RANGES[S.range].eb:RANGES[S.range].name;
+  $('#per-title').textContent=w.title;
+  $('#per-next').disabled=S.roff===0;
+  const ids=dayIds(); $('#per-prev').disabled=!ids.length||w.start<=ids[0];
+
+  const ko={norm:s.kcal,empty:s.kcal||2000,tick:v=>fmt(v),aria:'Калории по дням: '+w.title};
+  const so={empty:10000,tick:v=>v>=1000?f1(v/1000).replace('.',',')+' тыс.':fmt(v),aria:'Шаги по дням: '+w.title};
+  const ks=chartScale(stats,'kc',ko), ss=chartScale(stats,'st',so), L=Math.max(ks.L,ss.L);
+  barChart('kc-chart',w,stats,'kc',ko,ks,L);
+  barChart('st-chart',w,stats,'st',so,ss,L);
+  applySel();
+  renderWdays(w);
+  renderTables(w,stats);
+
+  // steps: connection hint, and a note when Health Connect has no history for the start of the period
+  const auto=NATIVE&&S.stepsStatus==='granted', canConnect=NATIVE&&(S.stepsStatus==='denied'||S.stepsStatus==='install');
+  $('#st-connect').hidden=!canConnect;
+  $('#st-connect').textContent=S.stepsStatus==='install'?'Установить Health Connect':'Подключить шаги из Health Connect';
+  let note='';
+  if(canConnect)note='Подключи Health Connect, и шаги будут попадать в график сами.';
+  else if(NATIVE&&S.stepsStatus==='unavailable')note='Health Connect на этом телефоне недоступен. Шаги можно вписывать вручную на экране «Еда».';
+  else if(auto&&w.kind!=='day'){const first=stats.find(b=>b.st.n>0);
+    if(first&&first.start>addDays(w.start,27))note='Health Connect обычно отдаёт шаги только примерно за месяц до подключения, дальше история копится сама.'}
+  $('#st-note').textContent=note; $('#st-note').hidden=!note;
+
+  // load older steps for the period on demand (the regular sync only covers two weeks)
+  if(auto&&(S.stepsFrom==null||w.start<S.stepsFrom)){S.stepsFrom=w.start;bridge('fetchSteps',w.start,T)}
+}
+function drillDown(i){
+  const b=S.chart&&S.chart.stats[i]; if(!b)return;
+  if(S.chart.w.kind==='week'){S.range='week';S.roff=Math.max(0,Math.round((parseD(mondayOf(today()))-parseD(b.start))/(7*864e5)))}
+  else if(S.chart.w.kind==='month'){const t=parseD(today()),s0=parseD(b.start);S.range='month';S.roff=Math.max(0,(t.getFullYear()-s0.getFullYear())*12+t.getMonth()-s0.getMonth())}
+  else return;
+  S.rsel=null; renderCharts(); window.scrollTo(0,0);
+}
+
 /* ---------- profile & norms ---------- */
 function fillGoals(){
   const s=settings();
@@ -1124,7 +1414,7 @@ function renderApp(){
   $('#add-barcode-btn').hidden=!NATIVE;
   $('#seg-photo').hidden=!NATIVE;
   $('#seg-barcode').hidden=!NATIVE;
-  $('.seg').style.setProperty('--segs',NATIVE?'4':'2');
+  $('#sheet .seg').style.setProperty('--segs',NATIVE?'4':'2');
   $('.addbar').style.gridTemplateColumns=NATIVE?'repeat(3,1fr)':'1fr';
   $('#api-route').hidden=!(NATIVE&&S.hasKey);
   $('#claude-route-title').textContent=S.foodModel?'Точнее: с помощью Claude':'Оценка с помощью Claude';
@@ -1185,7 +1475,11 @@ function refreshNativeStatus(){
   S.claudeApp=bridge('claudeInstalled')===true;
   S.foodModel=bridge('foodModelAvailable')===true&&!!window.FOOD_DB;
 }
-function syncSteps(){if(NATIVE&&S.stepsStatus==='granted')bridge('fetchSteps',addDays(today(),-13),today())}
+function syncSteps(){
+  if(!(NATIVE&&S.stepsStatus==='granted'))return;
+  const from=addDays(today(),-13); if(S.stepsFrom==null||from<S.stepsFrom)S.stepsFrom=from;
+  bridge('fetchSteps',from,today());
+}
 
 /* ---------- native callbacks ---------- */
 window.__onSteps=function(map){
@@ -1234,7 +1528,7 @@ function setPanel(p){
   if((p==='photo'||p==='barcode')&&!NATIVE)p='list';
   S.panel=p;
   ['photo','barcode','list','manual'].forEach(k=>{$('#panel-'+k).hidden=k!==p});
-  $$('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panel===p)));
+  $$('#sheet .seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panel===p)));
 }
 function addFoods(items){
   const d=clone(day(S.sel)), meal=$('#sheet-meal').value;
@@ -1484,9 +1778,10 @@ function addBarcodeFood(){
 
 /* ---------- events ---------- */
 function switchTab(tab){
-  S.tab=tab;['today','workouts','progress','profile'].forEach(t=>{$('#view-'+t).hidden=t!==S.tab});
+  S.tab=tab;['today','charts','workouts','progress','profile'].forEach(t=>{$('#view-'+t).hidden=t!==S.tab});
   $$('nav.tabs button').forEach(x=>{if(x.dataset.tab===S.tab)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   if(S.tab==='profile'){fillGoals();S.remDraft=null;renderRem()}
+  if(S.tab==='charts'){S.rsel=null;renderCharts()}
   window.scrollTo(0,0);
 }
 function openProfile(section){
@@ -1498,8 +1793,14 @@ function syncDates(){$('#w-date').value=S.sel;$('#b-date').value=S.sel;$('#w-dat
 
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b)return;
-  const a=b.dataset.act;
+  const a=b.getAttribute('data-act');
   if(a==='tab'){switchTab(b.dataset.tab)}
+  else if(a==='range'){S.range=b.getAttribute('data-r');S.roff=0;S.rsel=null;renderCharts()}
+  else if(a==='per-prev'){S.roff++;S.rsel=null;renderCharts()}
+  else if(a==='per-next'){if(S.roff>0){S.roff--;S.rsel=null;renderCharts()}}
+  else if(a==='cpick'){if(Date.now()<S.noClickUntil)return;const i=+b.getAttribute('data-i');S.rsel=S.rsel===i?null:i;applySel()}
+  else if(a==='cdrill'){drillDown(+b.getAttribute('data-i'))}
+  else if(a==='cday'){const d=b.getAttribute('data-date');if(d&&d<=today()){S.sel=d;syncDates();switchTab('today');render()}}
   else if(a==='open-profile'){openProfile('profile')}
   else if(a==='open-reminders'){openProfile('rem')}
   else if(a==='connect-steps'){bridge('requestStepsPermission')}
@@ -1585,6 +1886,17 @@ document.addEventListener('click',ev=>{
   else if(a==='ai-clear'){bridge('setApiKey','');S.hasKey=false;render();toast('Ключ удалён')}
 });
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+// drag a finger across a chart to read each bar; a plain tap is handled by the click above
+let scrub=null;
+document.addEventListener('pointerdown',e=>{const svg=e.target&&e.target.closest?e.target.closest('svg.bars'):null;scrub=svg?{svg,x:e.clientX,moved:false}:null});
+document.addEventListener('pointermove',e=>{
+  if(!scrub||(e.pointerType==='mouse'&&!(e.buttons&1)))return;
+  if(!scrub.moved&&Math.abs(e.clientX-scrub.x)<8)return;
+  scrub.moved=true; selectAt(scrub.svg,e.clientX);
+});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{if(scrub&&scrub.moved)S.noClickUntil=Date.now()+350;scrub=null}));
+let resizeT=null;
+window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(S.tab==='charts')renderCharts()},150)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 document.addEventListener('change',e=>{
   const t=e.target; if(t&&t.id&&t.id.startsWith('rem-on-')){const li=t.closest('.rem');if(li)li.classList.toggle('off',!t.checked)}
