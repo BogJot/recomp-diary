@@ -1,6 +1,7 @@
 package com.bogjot.recomp
 
 import android.app.AlarmManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -23,6 +24,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
@@ -44,6 +46,7 @@ object DailyStatus {
     const val CHANNEL_ID = "daily_status"
     const val ACTION_REFRESH = "com.bogjot.recomp.action.STATUS_REFRESH"
     const val ACTION_MIDNIGHT = "com.bogjot.recomp.action.STATUS_MIDNIGHT"
+    const val ACTION_DISMISSED = "com.bogjot.recomp.action.STATUS_DISMISSED"
     private const val NOTIFICATION_ID = 7001
     private const val PREFS = "daily_status"
 
@@ -186,6 +189,10 @@ object DailyStatus {
             .setCustomContentView(small)
             .setCustomBigContentView(big)
             .setContentIntent(openApp)
+            // Android 14+ lets people swipe away even ongoing notifications and some phones clear them
+            // with "Clear all": the delete intent puts the summary straight back. It goes away only when
+            // turned off in the app.
+            .setDeleteIntent(pending(context, ACTION_DISMISSED, 7103))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -193,10 +200,18 @@ object DailyStatus {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .build()
+        notification.flags = notification.flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT
         try {
             manager.notify(NOTIFICATION_ID, notification)
         } catch (_: SecurityException) {
         }
+    }
+
+    fun isShown(context: Context): Boolean = try {
+        context.getSystemService(NotificationManager::class.java)
+            ?.activeNotifications?.any { it.id == NOTIFICATION_ID } == true
+    } catch (_: Exception) {
+        false
     }
 
     // ----- alarms -----
@@ -323,16 +338,26 @@ object DailyStatus {
     }
 }
 
-/** Half-hourly refresh and the midnight reset of the summary. */
+/** Half-hourly refresh, the midnight reset, and putting the summary back after it was swiped or cleared. */
 class StatusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!DailyStatus.enabled(context)) return
-        if (intent.action == DailyStatus.ACTION_MIDNIGHT) DailyStatus.scheduleMidnight(context)
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                DailyStatus.refreshSteps(context)
-                DailyStatus.show(context)
+                when (intent.action) {
+                    DailyStatus.ACTION_DISMISSED -> {
+                        DailyStatus.show(context)
+                        // Some shells finish their clear animation after the repost; check once more.
+                        delay(1_500)
+                        if (!DailyStatus.isShown(context)) DailyStatus.show(context)
+                    }
+                    else -> {
+                        if (intent.action == DailyStatus.ACTION_MIDNIGHT) DailyStatus.scheduleMidnight(context)
+                        DailyStatus.refreshSteps(context)
+                        DailyStatus.show(context)
+                    }
+                }
             } catch (_: Exception) {
             } finally {
                 result.finish()
