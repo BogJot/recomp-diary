@@ -1,0 +1,88 @@
+name: Fetch food model
+
+# One-off helper: downloads Google's open AIY food classifier (TensorFlow Hub, Apache-2.0)
+# and commits it with its label list, so the app can recognise food on the phone without internet.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/fetch-model.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download model
+        run: |
+          set +e
+          mkdir -p app/src/main/assets/ml tools
+          for url in \
+            "https://storage.googleapis.com/tfhub-lite-models/google/lite-model/aiy/vision/classifier/food_V1/1.tflite" \
+            "https://tfhub.dev/google/lite-model/aiy/vision/classifier/food_V1/1?lite-format=tflite"; do
+            echo "Trying $url"
+            rm -f /tmp/food.tflite
+            curl -fsSL --retry 3 -o /tmp/food.tflite "$url"
+            if [ -s /tmp/food.tflite ] && [ "$(dd if=/tmp/food.tflite bs=1 skip=4 count=4 2>/dev/null)" = "TFL3" ]; then
+              echo "OK from $url"; break
+            fi
+          done
+          if [ ! -s /tmp/food.tflite ] || [ "$(dd if=/tmp/food.tflite bs=1 skip=4 count=4 2>/dev/null)" != "TFL3" ]; then
+            echo "Trying Kaggle"
+            rm -rf /tmp/k && mkdir -p /tmp/k
+            curl -fsSL --retry 3 -o /tmp/k/model.tgz "https://www.kaggle.com/api/v1/models/google/aiy/tfLite/vision-classifier-food-v1/1/download"
+            tar -xzf /tmp/k/model.tgz -C /tmp/k
+            cp "$(find /tmp/k -name '*.tflite' | head -1)" /tmp/food.tflite
+          fi
+          set -e
+          test "$(dd if=/tmp/food.tflite bs=1 skip=4 count=4 2>/dev/null)" = "TFL3"
+          cp /tmp/food.tflite app/src/main/assets/ml/food_v1.tflite
+          ls -la app/src/main/assets/ml
+          curl -fsSL --retry 3 -o tools/aiy_food_V1_labelmap.csv \
+            "https://www.gstatic.com/aihub/tfhub/labelmaps/aiy_food_V1_labelmap.csv" || echo "labelmap csv not available"
+
+      - name: Describe model
+        run: |
+          python3 - <<'EOF'
+          import io, zipfile
+          data = open('app/src/main/assets/ml/food_v1.tflite', 'rb').read()
+          lines = ['size %d bytes' % len(data)]
+          try:
+              z = zipfile.ZipFile(io.BytesIO(data))
+              for name in z.namelist():
+                  out = 'tools/' + name.split('/')[-1]
+                  open(out, 'wb').write(z.read(name))
+                  lines.append('embedded file: %s -> %s' % (name, out))
+          except Exception as e:
+              lines.append('no embedded files: %r' % (e,))
+          open('tools/model_info.txt', 'w').write('\n'.join(lines) + '\n')
+          print('\n'.join(lines))
+          EOF
+          pip install --quiet ai-edge-litert || pip install --quiet tflite-runtime || true
+          python3 - <<'EOF' || true
+          try:
+              from ai_edge_litert.interpreter import Interpreter
+          except Exception:
+              from tflite_runtime.interpreter import Interpreter
+          it = Interpreter(model_path='app/src/main/assets/ml/food_v1.tflite')
+          it.allocate_tensors()
+          with open('tools/model_info.txt', 'a') as f:
+              for d in it.get_input_details():
+                  f.write('input %s %s %s quant=%s\n' % (d['name'], d['shape'].tolist(), d['dtype'].__name__, d['quantization']))
+              for d in it.get_output_details():
+                  f.write('output %s %s %s quant=%s\n' % (d['name'], d['shape'].tolist(), d['dtype'].__name__, d['quantization']))
+          print(open('tools/model_info.txt').read())
+          EOF
+          ls -la tools
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/ml tools
+          git commit -m "Модель распознавания еды и её метки" || echo "nothing to commit"
+          git push
