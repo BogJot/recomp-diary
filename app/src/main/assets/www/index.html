@@ -252,6 +252,8 @@ details.list[open] summary{margin-bottom:4px}
 .days button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 0;font-size:12px;font-weight:700;color:var(--muted)}
 .days button[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
 .rem-actions{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.switch-row{display:flex;align-items:flex-start;gap:12px;font-size:14px;font-weight:600;cursor:pointer}
+.switch-row input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--accent)}
 
 /* nav */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
@@ -259,7 +261,23 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surf
 nav.tabs .in{max-width:540px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
 nav.tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;font-size:11px;font-weight:700;color:var(--muted);min-height:52px;min-width:0;white-space:nowrap}
 nav.tabs button svg{width:22px;height:22px}
-nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+nav.tabs button[aria-current="page"]{color:var(--accent)}
+/* the highlight slides to the chosen tab instead of jumping */
+nav.tabs .in{position:relative}
+nav.tabs .pill{position:absolute;left:0;top:0;bottom:0;width:calc((100% - 8px) / 5);border-radius:12px;background:var(--accent-soft);
+  transform:translateX(calc(var(--i,0) * (100% + 2px)));transition:transform .26s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+nav.tabs button{position:relative;transition:color .2s ease}
+nav.tabs button svg{transition:transform .2s ease}
+nav.tabs button[aria-current="page"] svg{transform:translateY(-1px) scale(1.06)}
+
+/* tab switch: the new screen slides in from the side of the tab that was tapped */
+.wrap{overflow-x:clip}
+.view.enter-r{animation:viewInR .22s cubic-bezier(.2,.8,.2,1)}
+.view.enter-l{animation:viewInL .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewInR{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes viewInL{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+.bars.grow .bar{animation:barUp .3s cubic-bezier(.2,.8,.2,1) both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes barUp{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 
 /* sheet */
 .backdrop{position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -381,7 +399,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
       <div class="bal">
         <div class="bal-row"><span>Базовый расход <span class="muted">(обмен + быт)</span></span><span class="v" id="bal-base">—</span></div>
         <div class="bal-row">
-          <label class="steps-in" for="steps-input">Шаги <input id="steps-input" type="number" inputmode="numeric" min="0" max="60000" placeholder="0"><span class="chip good" id="steps-auto" hidden>авто</span></label>
+          <label class="steps-in" for="steps-input">Шаги <input id="steps-input" type="number" inputmode="numeric" min="0" max="60000" placeholder="0"><span class="muted num" id="steps-goal-note" style="font-size:13px"></span><span class="chip good" id="steps-auto" hidden>авто</span></label>
           <span class="v" id="bal-steps">0</span>
         </div>
         <div class="bal-row"><span id="bal-wk-label">Тренировка</span><span class="v" id="bal-wk">0</span></div>
@@ -555,9 +573,10 @@ details.route summary{cursor:pointer;list-style-position:inside}
         <div class="field">Углеводы, г<div class="out" id="g-carbs">—</div></div>
         <label class="field">Вода, стаканов в день<input type="number" inputmode="numeric" id="g-water" min="4" max="20"></label>
         <label class="field">Тренировок в неделю<input type="number" inputmode="numeric" id="g-weekly" min="0" max="14"></label>
+        <label class="field">Шагов в день<input type="number" inputmode="numeric" id="g-steps" min="1000" max="50000" step="500" placeholder="10000"></label>
       </div>
       <div id="g-warn"></div>
-      <p class="note">Углеводы считаются сами: это то, что остаётся от калорий после белков (4 ккал/г) и жиров (9 ккал/г). Норму можно поменять вручную.</p>
+      <p class="note">Углеводы считаются сами: это то, что остаётся от калорий после белков (4 ккал/г) и жиров (9 ккал/г). Норму можно поменять вручную. Норма шагов сохраняется сразу.</p>
       <button class="btn primary" data-act="save-goals">Сохранить</button>
     </div>
 
@@ -576,6 +595,13 @@ details.route summary{cursor:pointer;list-style-position:inside}
       <p class="note" id="rem-note">Напиши любой текст и выбери время и дни недели. Напоминания приходят, даже когда приложение закрыто.</p>
     </div>
 
+    <div class="card" id="status-card" hidden>
+      <div class="row between"><h2>Сводка в шторке</h2><span class="chip" id="status-chip">—</span></div>
+      <label class="switch-row" for="status-on"><input type="checkbox" id="status-on"><span>Показывать в шторке уведомлений, сколько съедено, сколько осталось и сколько шагов</span></label>
+      <div class="warnbox row between" id="status-perm" hidden><span>Уведомления выключены, сводка не появится.</span><button class="mini" data-act="notif-allow">Разрешить</button></div>
+      <p class="note">Сводка закреплена в шторке и обновляется, как только ты что-то записываешь. Шаги в ней обновляются, когда открываешь приложение, а в фоне — примерно раз в полчаса, если телефон это разрешает.</p>
+    </div>
+
     <div class="card" id="ai-card" hidden>
       <div class="row between"><h2>Оценка еды по фото</h2><span class="chip" id="ai-chip">—</span></div>
       <p class="note">Без настроек фото отправляется в приложение Claude, а его ответ вставляется обратно одной кнопкой. Если есть ключ API Claude, оценка будет прямо здесь. Запросы по ключу платные, их оплачивает владелец ключа.</p>
@@ -591,7 +617,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
 </div>
 
 <nav class="tabs" aria-label="Разделы">
-  <div class="in">
+  <div class="in"><span class="pill" aria-hidden="true"></span>
     <button data-act="tab" data-tab="today" aria-current="page"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg>Еда</button>
     <button data-act="tab" data-tab="charts"><svg class="i" viewBox="0 0 24 24"><path d="M5.5 19.5v-6M10 19.5v-14M14.5 19.5v-9M19 19.5v-11"/></svg>График</button>
     <button data-act="tab" data-tab="workouts"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>Тренировки</button>
@@ -792,7 +818,7 @@ const MET={strength:5,cardio:7,sport:6.5,other:4};
 const ACT={low:1.2,light:1.375,mid:1.55,high:1.725};
 const GOALS={lose:'снизить вес',recomp:'сбросить жир и набрать мышцы',keep:'поддерживать вес',gain:'набрать массу'};
 const BAL={lose:[-700,-250],recomp:[-500,-150],keep:[-200,200],gain:[150,500]};
-const DEFAULTS={sex:'',age:0,height:0,weight:0,activity:'mid',goal:'keep',weeklyGoal:3,kcal:2000,protein:100,fat:65,waterGoal:8,profileSet:false};
+const DEFAULTS={sex:'',age:0,height:0,weight:0,activity:'mid',goal:'keep',weeklyGoal:3,kcal:2000,protein:100,fat:65,waterGoal:8,stepsGoal:10000,profileSet:false};
 const REM_PRESETS=[['Завтрак','08:00','Завтрак'],['Обед','13:00','Обед'],['Перекус','16:30','Перекус'],['Ужин','19:00','Ужин'],
   ['Вода','11:00','Выпить стакан воды'],['Тренировка','18:00','Тренировка'],['Витамины','09:00','Принять витамины'],['Сон','22:30','Пора готовиться ко сну']];
 const ALL_DAYS=[1,2,3,4,5,6,7];
@@ -826,6 +852,7 @@ const S={docs:{},sel:today(),tab:'today',loaded:false,cal:null,panel:'list',pick
 function settings(){return Object.assign({},DEFAULTS,S.docs.settings||{})}
 function profileOk(s){s=s||settings();return !!(s.profileSet&&s.sex&&s.age>0&&s.height>0&&s.weight>0)}
 function reminders(){const r=settings().reminders;return Array.isArray(r)?r:[]}
+function stepsGoal(){const g=Math.round(num(settings().stepsGoal));return g>=500&&g<=100000?g:10000}
 function products(){return (S.docs.products&&Array.isArray(S.docs.products.items))?S.docs.products.items:[]}
 function bodyEntries(){return ((S.docs.body&&S.docs.body.entries)||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 function curWeight(){const e=bodyEntries().filter(x=>x.weight>0);return e.length?e[e.length-1].weight:(settings().weight||70)}
@@ -888,7 +915,7 @@ function toast(msg,undo){
 }
 
 /* ---------- render ---------- */
-function render(){renderToday();renderWorkouts();renderProgress();renderGoalInfo();renderApp();renderStore();renderCharts()}
+function render(){renderToday();renderWorkouts();renderProgress();renderGoalInfo();renderApp();renderStore();renderCharts();pushStatus()}
 
 function renderStore(){
   if(NATIVE&&S.ver==null){S.ver=bridge('appVersion')||''}
@@ -943,6 +970,7 @@ function renderToday(){
   // balance
   $('#bal-base').textContent=fmt(ex.base);
   const si=$('#steps-input'); if(document.activeElement!==si) si.value=d.steps||'';
+  $('#steps-goal-note').textContent='из '+fmt(stepsGoal());
   $('#bal-steps').textContent=fmt(ex.st);
   $('#bal-wk-label').textContent=d.workouts.length?(d.workouts.length>1?'Тренировки ('+d.workouts.length+')':TYPES[d.workouts[0].type]||'Тренировка'):'Тренировка: нет';
   $('#bal-wk').textContent=fmt(ex.wk);
@@ -1066,7 +1094,7 @@ function renderProgress(){
     st(logged?fmt(ak):'—','ккал в среднем · норма '+fmt(s.kcal))+
     st(logged?fmt(ap)+' г':'—','белка в среднем · норма '+fmt(s.protein))+
     st(wk+(s.weeklyGoal?' из '+s.weeklyGoal:''),'дней с тренировкой за 7 дней')+
-    st(stepDays?fmt(steps/stepDays):'—','шагов в среднем');
+    st(stepDays?fmt(steps/stepDays):'—','шагов в среднем · цель '+fmt(stepsGoal()));
   const ac=$('#avg-chip');
   if(!logged){ac.className='chip';ac.textContent='записей пока нет'}
   else{ac.textContent='баланс '+signed(ab)+' ккал/день';ac.className='chip '+balClass(ab,s.goal)}
@@ -1175,8 +1203,8 @@ function barChart(id,w,stats,key,o,sc,L){
   });
   let norm='';
   if(o.norm>0){const y=F(Y(o.norm));
-    norm='<line class="norm" x1="'+x0+'" x2="'+F(x1)+'" y1="'+y+'" y2="'+y+'"/><text class="norm-l" x="'+F(x1)+'" y="'+(+y-5)+'" text-anchor="end">норма '+fmt(o.norm)+'</text>'}
-  box.innerHTML='<svg class="bars" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(o.aria)+'"'+
+    norm='<line class="norm" x1="'+x0+'" x2="'+F(x1)+'" y1="'+y+'" y2="'+y+'"/><text class="norm-l" x="'+F(x1)+'" y="'+(+y-5)+'" text-anchor="end">'+(o.normLabel||'норма')+' '+fmt(o.norm)+'</text>'}
+  box.innerHTML='<svg class="bars'+(o.animate?' grow':'')+'" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(o.aria)+'"'+
     ' data-w="'+W+'" data-x0="'+x0+'" data-slot="'+slot+'" data-n="'+n+'">'+
     '<rect class="selcol" x="0" y="'+(y0-6)+'" width="'+F(slot)+'" height="'+F(y1-y0+12)+'" rx="6" visibility="hidden"/>'+
     g+bars+'<line class="grid" x1="'+x0+'" x2="'+F(x1)+'" y1="'+F(y1)+'" y2="'+F(y1)+'"/>'+norm+xt+hits+'</svg>';
@@ -1185,6 +1213,11 @@ function normDiff(v,norm){
   if(!(norm>0))return '';
   const d=Math.round(v-norm);
   return Math.abs(d)<=Math.max(50,norm*0.03)?'почти ровно по норме':'на '+fmt(Math.abs(d))+' ккал '+(d>0?'выше':'ниже')+' нормы';
+}
+function goalDiff(v,isToday){
+  const d=Math.round(v-stepsGoal());
+  if(d>=0)return d<50?'цель выполнена':'на '+fmt(d)+' больше цели';
+  return isToday?'до цели '+fmt(-d):'на '+fmt(-d)+' меньше цели';
 }
 function readoutHTML(eb,val,unit,cap,btn){
   const c=Array.isArray(cap)?cap.filter(Boolean).join(' · '):cap;
@@ -1201,21 +1234,21 @@ function renderReadouts(){
     const k=C.tot.kc, sp=C.tot.st, days=C.tot.days;
     kc=k.n?readoutHTML('В среднем за день',fmt(k.sum/k.n),'ккал',['Записи за '+dayDays(k.n)+' из '+days,normDiff(k.sum/k.n,s.kcal)])
       :readoutHTML('В среднем за день','—','','За этот период еда не записана');
-    st=sp.n?readoutHTML('В среднем за день',fmt(sp.sum/sp.n),stepsWord(sp.sum/sp.n),'Данные за '+dayDays(sp.n)+' из '+days)
+    st=sp.n?readoutHTML('В среднем за день',fmt(sp.sum/sp.n),stepsWord(sp.sum/sp.n),['Данные за '+dayDays(sp.n)+' из '+days,goalDiff(sp.sum/sp.n)])
       :readoutHTML('В среднем за день','—','','За этот период шагов нет');
   }else if(kind==='day'){
     const eb=b.start===today()?'Сегодня':dayTitle(b.start);
     const open='<button class="mini" data-act="cday" data-date="'+b.start+'">Открыть день ›</button>';
     kc=b.kc.v!=null?readoutHTML(eb,fmt(b.kc.v),'ккал',['Белок '+fmt(b.kc.p)+' г',normDiff(b.kc.v,s.kcal)],open)
       :readoutHTML(eb,'—','','Еда не записана',open);
-    st=b.st.v!=null?readoutHTML(eb,fmt(b.st.v),stepsWord(b.st.v),'Это примерно '+fmt(stepsKcal(b.st.v))+' ккал')
+    st=b.st.v!=null?readoutHTML(eb,fmt(b.st.v),stepsWord(b.st.v),['Это примерно '+fmt(stepsKcal(b.st.v))+' ккал',goalDiff(b.st.v,b.start===today())])
       :readoutHTML(eb,'—','','Нет данных о шагах');
   }else{
     const eb=kind==='week'?spanTitle(b.start,b.end,true):monthTitle(b.start);
     const drill='<button class="mini" data-act="cdrill" data-i="'+i+'">По дням ›</button>';
     kc=b.kc.v!=null?readoutHTML(eb,fmt(b.kc.v),'ккал',['В среднем за день','записи за '+dayDays(b.kc.n)+' из '+b.days,normDiff(b.kc.v,s.kcal)],drill)
       :readoutHTML(eb,'—','','Еда не записана',drill);
-    st=b.st.v!=null?readoutHTML(eb,fmt(b.st.v),stepsWord(b.st.v),['В среднем за день','данные за '+dayDays(b.st.n)+' из '+b.days],drill)
+    st=b.st.v!=null?readoutHTML(eb,fmt(b.st.v),stepsWord(b.st.v),['В среднем за день','данные за '+dayDays(b.st.n)+' из '+b.days,goalDiff(b.st.v)],drill)
       :readoutHTML(eb,'—','','Нет данных о шагах',drill);
   }
   $('#kc-readout').innerHTML=kc; $('#st-readout').innerHTML=st;
@@ -1256,7 +1289,7 @@ function renderTables(w,stats){
   $('#kc-table').innerHTML=rows('kc','ккал');
   $('#st-table').innerHTML=rows('st','шагов');
 }
-function renderCharts(){
+function renderCharts(animate){
   if(S.tab!=='charts')return;
   const w=chartWindow(), stats=bucketStats(w), s=settings(), T=today();
   const tot={days:0,kc:{n:0,sum:0},st:{n:0,sum:0}};
@@ -1271,8 +1304,8 @@ function renderCharts(){
   $('#per-next').disabled=S.roff===0;
   const ids=dayIds(); $('#per-prev').disabled=!ids.length||w.start<=ids[0];
 
-  const ko={norm:s.kcal,empty:s.kcal||2000,tick:v=>fmt(v),aria:'Калории по дням: '+w.title};
-  const so={empty:10000,tick:v=>v>=1000?f1(v/1000).replace('.',',')+' тыс.':fmt(v),aria:'Шаги по дням: '+w.title};
+  const ko={norm:s.kcal,normLabel:'норма',empty:s.kcal||2000,tick:v=>fmt(v),aria:'Калории по дням: '+w.title,animate};
+  const so={norm:stepsGoal(),normLabel:'цель',empty:10000,tick:v=>v>=1000?f1(v/1000).replace('.',',')+' тыс.':fmt(v),aria:'Шаги по дням: '+w.title,animate};
   const ks=chartScale(stats,'kc',ko), ss=chartScale(stats,'st',so), L=Math.max(ks.L,ss.L);
   barChart('kc-chart',w,stats,'kc',ko,ks,L);
   barChart('st-chart',w,stats,'st',so,ss,L);
@@ -1299,7 +1332,7 @@ function drillDown(i){
   if(S.chart.w.kind==='week'){S.range='week';S.roff=Math.max(0,Math.round((parseD(mondayOf(today()))-parseD(b.start))/(7*864e5)))}
   else if(S.chart.w.kind==='month'){const t=parseD(today()),s0=parseD(b.start);S.range='month';S.roff=Math.max(0,(t.getFullYear()-s0.getFullYear())*12+t.getMonth()-s0.getMonth())}
   else return;
-  S.rsel=null; renderCharts(); window.scrollTo(0,0);
+  S.rsel=null; renderCharts(true); window.scrollTo(0,0);
 }
 
 /* ---------- profile & norms ---------- */
@@ -1309,7 +1342,7 @@ function fillGoals(){
   $('#g-weight').value=profileOk(s)||bodyEntries().length?curWeight():(s.weight||'');
   $('#g-activity').value=s.activity||'mid';$('#g-goal').value=s.goal||'keep';
   $('#g-kcal').value=s.kcal;$('#g-protein').value=s.protein;$('#g-fat').value=s.fat;
-  $('#g-water').value=s.waterGoal;$('#g-weekly').value=s.weeklyGoal;
+  $('#g-water').value=s.waterGoal;$('#g-weekly').value=s.weeklyGoal;$('#g-steps').value=stepsGoal();
   S.normsTouched=false;
   renderGoalInfo();
 }
@@ -1352,9 +1385,11 @@ function saveGoals(){
   const g=goalForm();
   if(g.kcal<1000||g.protein<20||g.fat<15){toast('Проверь норму: какие-то поля пустые или слишком маленькие');return}
   const weightChanged=Math.abs(g.weight-curWeight())>=0.05||!bodyEntries().length;
+  const sg=Math.round(num($('#g-steps').value));
   const ok=saveSettings({profileSet:true,sex:g.sex,age:Math.round(g.age),height:Math.round(g.height),weight:Math.round(g.weight*10)/10,
     activity:g.activity,goal:g.goal,kcal:Math.round(g.kcal),protein:Math.round(g.protein),fat:Math.round(g.fat),
-    waterGoal:g.water?Math.max(4,Math.min(20,Math.round(g.water))):prev.waterGoal,weeklyGoal:Math.max(0,Math.min(14,Math.round(g.weekly)))});
+    waterGoal:g.water?Math.max(4,Math.min(20,Math.round(g.water))):prev.waterGoal,weeklyGoal:Math.max(0,Math.min(14,Math.round(g.weekly))),
+    stepsGoal:sg>=1000&&sg<=50000?sg:stepsGoal()});
   if(!ok)return;
   if(weightChanged)upsertBody(today(),{weight:Math.round(g.weight*10)/10});
   fillGoals();
@@ -1394,6 +1429,17 @@ function renderApp(){
   $('#setup-rem-btn').textContent=remPerm?'Разрешить':'Добавить';
   $('#setup-rem-btn').dataset.act=remPerm?'notif-allow':'open-reminders';
   $('#setup-rem-note').textContent=remPerm?'Разреши уведомления, иначе напоминания не придут.':'Еда, вода, тренировка или что угодно в выбранное время.';
+
+  // day summary in the notification shade
+  $('#status-card').hidden=!NATIVE;
+  if(NATIVE){
+    const denied=S.notif==='denied', sc=$('#status-chip');
+    $('#status-on').checked=!!S.statusOn;
+    $('#status-perm').hidden=!(S.statusOn&&denied);
+    if(!S.statusOn){sc.className='chip';sc.textContent='выключена'}
+    else if(denied){sc.className='chip warn';sc.textContent='нет разрешения'}
+    else{sc.className='chip good';sc.textContent='включена'}
+  }
 
   // reminders card
   $('#rem-card').hidden=!NATIVE;
@@ -1474,6 +1520,18 @@ function refreshNativeStatus(){
   S.hasKey=bridge('hasApiKey')===true;
   S.claudeApp=bridge('claudeInstalled')===true;
   S.foodModel=bridge('foodModelAvailable')===true&&!!window.FOOD_DB;
+  S.statusOn=bridge('statusEnabled')!==false;
+}
+// today's numbers for the summary pinned in the notification shade
+let statusT=null;
+function pushStatus(){
+  if(!NATIVE||!S.loaded)return;
+  clearTimeout(statusT);
+  statusT=setTimeout(()=>{
+    const s=settings(), T=today(), d=day(T);
+    const json=JSON.stringify({date:T,eaten:Math.round(totals(d.foods).kcal),norm:Math.round(s.kcal),steps:Math.round(d.steps||0),stepsGoal:stepsGoal()});
+    if(json!==S.lastStatus){S.lastStatus=json;bridge('updateStatus',json)}
+  },300);
 }
 function syncSteps(){
   if(!(NATIVE&&S.stepsStatus==='granted'))return;
@@ -1777,13 +1835,19 @@ function addBarcodeFood(){
 }
 
 /* ---------- events ---------- */
+const TAB_ORDER=['today','charts','workouts','progress','profile'];
 function switchTab(tab){
-  S.tab=tab;['today','charts','workouts','progress','profile'].forEach(t=>{$('#view-'+t).hidden=t!==S.tab});
+  const from=TAB_ORDER.indexOf(S.tab), to=TAB_ORDER.indexOf(tab);
+  S.tab=tab; TAB_ORDER.forEach(t=>{$('#view-'+t).hidden=t!==S.tab});
   $$('nav.tabs button').forEach(x=>{if(x.dataset.tab===S.tab)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+  $('nav.tabs .in').style.setProperty('--i',String(Math.max(0,to)));
+  const v=$('#view-'+tab);
+  if(from>=0&&to>=0&&from!==to){v.classList.remove('enter-l','enter-r');void v.offsetWidth;v.classList.add(to>from?'enter-r':'enter-l')}
   if(S.tab==='profile'){fillGoals();S.remDraft=null;renderRem()}
-  if(S.tab==='charts'){S.rsel=null;renderCharts()}
+  if(S.tab==='charts'){S.rsel=null;renderCharts(true)}
   window.scrollTo(0,0);
 }
+document.addEventListener('animationend',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('view'))t.classList.remove('enter-l','enter-r')});
 function openProfile(section){
   switchTab('profile');
   const el=section==='rem'?$('#rem-card'):$('#profile-card');
@@ -1795,9 +1859,9 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b)return;
   const a=b.getAttribute('data-act');
   if(a==='tab'){switchTab(b.dataset.tab)}
-  else if(a==='range'){S.range=b.getAttribute('data-r');S.roff=0;S.rsel=null;renderCharts()}
-  else if(a==='per-prev'){S.roff++;S.rsel=null;renderCharts()}
-  else if(a==='per-next'){if(S.roff>0){S.roff--;S.rsel=null;renderCharts()}}
+  else if(a==='range'){if(S.range===b.getAttribute('data-r')&&S.roff===0)return;S.range=b.getAttribute('data-r');S.roff=0;S.rsel=null;renderCharts(true)}
+  else if(a==='per-prev'){S.roff++;S.rsel=null;renderCharts(true)}
+  else if(a==='per-next'){if(S.roff>0){S.roff--;S.rsel=null;renderCharts(true)}}
   else if(a==='cpick'){if(Date.now()<S.noClickUntil)return;const i=+b.getAttribute('data-i');S.rsel=S.rsel===i?null:i;applySel()}
   else if(a==='cdrill'){drillDown(+b.getAttribute('data-i'))}
   else if(a==='cday'){const d=b.getAttribute('data-date');if(d&&d<=today()){S.sel=d;syncDates();switchTab('today');render()}}
@@ -1912,6 +1976,17 @@ $('#w-min').addEventListener('input',updateWkHint);
 ['#g-sex','#g-age','#g-height','#g-weight','#g-activity','#g-goal'].forEach(s=>$(s).addEventListener('input',renderGoalInfo));
 ['#g-sex','#g-activity','#g-goal'].forEach(s=>$(s).addEventListener('change',renderGoalInfo));
 ['#g-kcal','#g-protein','#g-fat'].forEach(s=>$(s).addEventListener('input',()=>{S.normsTouched=true;renderGoalInfo()}));
+// the steps goal does not need the profile, so it is saved as soon as it is changed
+$('#g-steps').addEventListener('change',()=>{
+  const v=Math.round(num($('#g-steps').value));
+  if(v<1000||v>50000){toast('Норма шагов — от 1 000 до 50 000 в день');$('#g-steps').value=stepsGoal();return}
+  if(v!==stepsGoal()&&saveSettings({stepsGoal:v}))toast('Норма шагов: '+fmt(v)+' в день');
+});
+$('#status-on').addEventListener('change',()=>{
+  const on=$('#status-on').checked; S.statusOn=on; bridge('setStatusEnabled',on);
+  if(on){S.lastStatus='';pushStatus();if(S.notif!=='granted')bridge('requestNotifications')}
+  renderApp(); toast(on?'Сводка будет в шторке уведомлений':'Сводка убрана из шторки');
+});
 let stepT=null;
 function saveSteps(){clearTimeout(stepT);const v=Math.max(0,Math.min(60000,Math.round(num($('#steps-input').value))));const d=clone(day(S.sel));if(d.steps===v)return;d.steps=v;setDay(S.sel,d)}
 $('#steps-input').addEventListener('input',()=>{if($('#steps-input').readOnly)return;clearTimeout(stepT);stepT=setTimeout(saveSteps,900)});

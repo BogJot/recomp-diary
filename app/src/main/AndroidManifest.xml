@@ -89,6 +89,11 @@
             android:name=".ReminderReceiver"
             android:exported="false" />
 
+        <!-- Day summary in the notification shade: half-hourly refresh and midnight reset -->
+        <receiver
+            android:name=".StatusReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

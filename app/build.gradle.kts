@@ -22,14 +22,11 @@ android {
         }
     }
 
-    // Compress native libraries inside the APK so the download is smaller.
-    packaging {
-        jniLibs {
-            useLegacyPackaging = true
-        }
-    }
+    // Native libraries stay in the default (uncompressed, aligned) packaging: build 6 with compressed
+    // libraries was refused by a phone's installer as an invalid package.
 
     // One fixed key for every build: updates install over the previous version and keep the data.
+    // Both signature schemes, so every installer and file manager accepts the APK.
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
@@ -37,6 +34,8 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+            enableV1Signing = true
+            enableV2Signing = true
         }
     }
 

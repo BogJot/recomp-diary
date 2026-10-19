@@ -53,7 +53,11 @@ class MainActivity : AppCompatActivity() {
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted: Boolean ->
-        if (granted) Reminders.scheduleAll(this)
+        if (granted) {
+            Reminders.scheduleAll(this)
+            DailyStatus.schedule(this)
+            DailyStatus.show(this)
+        }
         callJs("window.__onNotifStatus && window.__onNotifStatus(${JSONObject.quote(notificationStatus())})")
     }
 
@@ -75,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         steps = StepsRepository(applicationContext)
         Reminders.ensureChannel(this)
+        DailyStatus.schedule(this)
 
         webView = WebView(this)
         setContentView(webView)
@@ -328,6 +333,21 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getReminders(): String = Reminders.raw(this@MainActivity)
+
+        // ----- day summary in the notification shade -----
+
+        @JavascriptInterface
+        fun updateStatus(json: String) {
+            DailyStatus.update(applicationContext, json)
+        }
+
+        @JavascriptInterface
+        fun statusEnabled(): Boolean = DailyStatus.enabled(applicationContext)
+
+        @JavascriptInterface
+        fun setStatusEnabled(on: Boolean) {
+            DailyStatus.setEnabled(applicationContext, on)
+        }
 
         // ----- photo -----
 

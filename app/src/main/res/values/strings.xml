@@ -7,4 +7,6 @@
     <string name="channel_description">Уведомления поесть и выпить воды в выбранное время</string>
     <string name="reminder_default">Время поесть и выпить воды</string>
     <string name="reminder_text">Отметь это в Рекомп-дневнике</string>
+    <string name="status_channel_name">Сводка дня</string>
+    <string name="status_channel_description">Закреплённая сводка в шторке: сколько съедено, сколько осталось и сколько шагов</string>
 </resources>

@@ -174,5 +174,7 @@ class ReminderReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Reminders.scheduleAll(context)
+        DailyStatus.schedule(context)
+        DailyStatus.show(context)
     }
 }
