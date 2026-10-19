@@ -1,0 +1,5 @@
+size 21151551 bytes
+embedded file: probability-labels.txt -> tools/probability-labels.txt
+embedded file: probability-labels-en.txt -> tools/probability-labels-en.txt
+input input [1, 192, 192, 3] uint8 quant=(0.0078125, 128)
+output MobilenetV1/Predictions/Softmax [1, 2024] uint8 quant=(0.00390625, 0)
