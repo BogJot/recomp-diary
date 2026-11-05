@@ -284,13 +284,26 @@ nav.tabs button[aria-current="page"] svg{transform:translateY(-1px) scale(1.06)}
 .sheet{background:var(--surface);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;
   padding:14px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
 .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto}
-.mm-fig{width:min(100%,250px);margin:6px auto 2px}
+.mm-fig{--mm-body:#dfe4ee;--mm0:#b9c3d8;--lv1:#e5484d;--lv2:#f08a24;--lv3:#30a46c;--lv4:#e93d82;--lv5:#8e4ec6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mm-fig{--mm-body:#232937;--mm0:#46506a}}
+:root[data-theme="dark"] .mm-fig{--mm-body:#232937;--mm0:#46506a}
+.mm-fig{width:min(100%,260px);margin:6px auto 2px}
 .mm-fig svg{display:block;width:100%;height:auto}
-.mm-body{fill:var(--sunk);stroke:var(--line);stroke-width:1.2;stroke-linejoin:round}
-.mm-m{fill:var(--accent);fill-opacity:.2;stroke:var(--accent);stroke-opacity:.5;stroke-width:1;cursor:pointer;transition:fill-opacity .15s;outline:none;-webkit-tap-highlight-color:transparent}
-.mm-m.on{fill-opacity:.8;stroke-opacity:1}
-.mm-m:focus-visible{stroke-width:2.5;stroke-opacity:1}
-.mm-det{fill:none;stroke:var(--muted);stroke-opacity:.45;stroke-width:1;pointer-events:none}
+.mm-body{fill:var(--mm-body);stroke:none}
+.mm-m{fill:var(--mm0);stroke:var(--surface);stroke-width:1.3;stroke-linejoin:round;cursor:pointer;transition:fill .2s,filter .15s;outline:none;-webkit-tap-highlight-color:transparent}
+.mm-m.lv1{fill:var(--lv1)}.mm-m.lv2{fill:var(--lv2)}.mm-m.lv3{fill:var(--lv3)}.mm-m.lv4{fill:var(--lv4)}.mm-m.lv5{fill:var(--lv5)}
+.mm-m.on{stroke:var(--ink);stroke-width:2.2;filter:brightness(1.12)}
+.mm-m:focus-visible{stroke:var(--ink);stroke-width:2.2}
+.mm-det{fill:none;stroke:var(--surface);stroke-opacity:.0;stroke-width:1;pointer-events:none}
+.mm-legend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:12px;color:var(--muted);margin:4px 0}
+.mm-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.wex{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.wex .wset{display:grid;grid-template-columns:22px 1fr 14px 1fr 36px;align-items:center;gap:6px}
+.wex .wset input{min-height:40px;padding:6px 8px;font-size:15px}
+.wex .wset span{color:var(--muted);text-align:center;font-size:13px}
+.wex .hint{font-size:12px;color:var(--muted)}
+.mm-lvl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.mm-lvl i{width:12px;height:12px;border-radius:50%;flex:none}
 .mm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .mchip{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;min-height:34px}
 .mchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -500,7 +513,12 @@ details.route summary{cursor:pointer;list-style-position:inside}
         <div class="seg" id="mm-seg" style="--segs:2;width:160px"><button data-act="mm-view" data-v="front" aria-pressed="true">Спереди</button><button data-act="mm-view" data-v="back" aria-pressed="false">Сзади</button></div>
       </div>
       <div class="mm-fig" id="mm-fig"></div>
+      <div class="mm-legend" id="mm-legend"></div>
+      <details class="list" id="mm-how"><summary>Как считаются цвета</summary>
+        <p class="note">Для каждой мышцы берётся лучший подход за последние 90 дней: вес и повторы переводятся в расчётный максимум на 1 повтор и сравниваются с телом. Уровни: красный — начальный, оранжевый — новичок, зелёный — средний, розовый — продвинутый, фиолетовый — элита. Пороги для жимов, тяг, бицепса, трицепса и жима ногами взяты из данных Strength Level (около 48 млн подходов мужчин, <a href="https://strengthlevel.com/strength-standards" target="_blank" rel="noopener">strengthlevel.com</a>) при весе около 82 кг. Для остальных упражнений пороги подобраны по аналогии, поэтому это ориентир, а не диагноз.</p>
+      </details>
       <div class="mm-chips" id="mm-chips"></div>
+      <div id="mm-lvl"></div>
       <div id="mm-panel"></div>
     </div>
 
@@ -529,7 +547,14 @@ details.route summary{cursor:pointer;list-style-position:inside}
         <label class="field">Длительность, мин<input type="number" inputmode="numeric" id="w-min" min="1" max="400" value="60"></label>
         <label class="field">Сожжено, ккал<input type="number" inputmode="numeric" id="w-kcal" min="0" max="3000" placeholder="авто"></label>
       </div>
-      <label class="field">Упражнения и веса
+      <div class="eyebrow" style="margin-top:2px">Упражнения по подходам</div>
+      <div id="w-draft"></div>
+      <div class="row">
+        <select id="w-ex-pick" style="flex:1"></select>
+        <button class="btn" data-act="wex-add">Добавить</button>
+      </div>
+      <p class="note">Из этих подходов считаются цвета на карте мышц.</p>
+      <label class="field">Заметки к тренировке
         <textarea id="w-notes" placeholder="Жим лёжа 4×8 × 60 кг&#10;Присед 4×6 × 80 кг&#10;Подтягивания 3×10"></textarea>
       </label>
       <button class="btn primary" data-act="save-workout">Сохранить тренировку</button>
@@ -825,6 +850,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
 <script src="food_db.js"></script>
 <script src="muscles.js"></script>
 <script src="sync.js"></script>
+<script src="strength.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1097,10 +1123,11 @@ function renderWorkouts(){
   const all=[];dayIds().slice().reverse().forEach(ds=>day(ds).workouts.forEach(w=>all.push(Object.assign({date:ds},w))));
   $('#wlist').innerHTML=all.length?all.slice(0,15).map(w=>'<li><div class="fi-main"><div class="wtag">'+esc(TYPES[w.type]||'Тренировка')+'</div>'+
     '<div style="font-weight:700">'+cap(WD[parseD(w.date).getDay()])+', '+fmtDate(w.date)+'</div>'+
-    '<div class="fi-meta">'+fmt(w.min)+' мин · ≈ '+fmt(wkKcal(w))+' ккал</div>'+(w.notes?'<div class="wnotes">'+esc(w.notes)+'</div>':'')+'</div>'+
+    '<div class="fi-meta">'+fmt(w.min)+' мин · ≈ '+fmt(wkKcal(w))+' ккал</div>'+(w.notes?'<div class="wnotes">'+esc(w.notes)+'</div>':(w.sets&&w.sets.length?'<div class="wnotes">'+esc(setsText(w.sets))+'</div>':''))+'</div>'+
     '<button class="icon-btn" data-act="del-workout" data-date="'+w.date+'" data-id="'+esc(w.id)+'" aria-label="Удалить тренировку">'+X_ICON+'</button></li>').join('')
     :'<li class="note" style="border:0">Здесь появятся тренировки. Отметь первую в форме выше: дата уже выбрана.</li>';
   updateWkHint();
+  if(typeof refreshMuscleColors==='function'&&MM.drawn)refreshMuscleColors();
 }
 function updateWkHint(){
   const type=$('#w-type').value, min=num($('#w-min').value);
@@ -1913,14 +1940,83 @@ function syDisconnect(){
   toast('Синхронизация выключена. Записи остались на этом устройстве.');
 }
 
+/* ---------- workout log by sets ---------- */
+const EXMAP={};EXERCISES.forEach(e=>{EXMAP[e.id]=e});
+let WLOG=[];
+function exLabels(id){
+  const d=SL_EX[id]||{t:'w'};
+  if(d.t==='rep')return {w:null,r:d.sec?'сек':'повт.'};
+  if(d.t==='bw')return {w:d.assist?'помощь, кг':'доп. кг (0)',r:'повт.'};
+  return {w:d.hand?'кг одной гантели':'кг',r:'повт.'};
+}
+function lastSets(id){
+  const ids=dayIds().slice().reverse();
+  for(const ds of ids){for(const w of day(ds).workouts.slice().reverse()){const b=(w.sets||[]).find(x=>x.ex===id);if(b&&b.s&&b.s.length)return b.s.map(x=>({w:String(x.w||''),r:String(x.r||'')}))}}
+  return null;
+}
+function fillExPicker(){
+  let h='<option value="">Выбрать упражнение…</option>';
+  MUSCLE_ORDER.forEach(m=>{
+    const L=EXERCISES.filter(e=>e.main[0]===m);if(!L.length)return;
+    h+='<optgroup label="'+MUSCLES[m][0]+'">'+L.map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join('')+'</optgroup>';
+  });
+  $('#w-ex-pick').innerHTML=h;
+}
+function renderDraft(){
+  $('#w-draft').innerHTML=WLOG.map((b,i)=>{
+    const e=EXMAP[b.ex],lb=exLabels(b.ex);
+    return '<div class="wex"><div class="row between"><b>'+esc(e.name)+'</b><button class="icon-btn" data-act="wex-del" data-i="'+i+'" aria-label="Убрать упражнение">'+X_ICON+'</button></div>'+
+      b.sets.map((st,j)=>'<div class="wset"><span>'+(j+1)+'</span>'+
+        (lb.w?'<input type="number" inputmode="decimal" step="0.5" min="0" placeholder="'+lb.w+'" data-wk="w" data-i="'+i+'" data-j="'+j+'" value="'+esc(st.w)+'">':'<span></span>')+
+        '<span>×</span><input type="number" inputmode="numeric" min="0" placeholder="'+lb.r+'" data-wk="r" data-i="'+i+'" data-j="'+j+'" value="'+esc(st.r)+'">'+
+        '<button class="icon-btn" data-act="wex-setdel" data-i="'+i+'" data-j="'+j+'" aria-label="Убрать подход">'+X_ICON+'</button></div>').join('')+
+      '<button class="mini" style="align-self:flex-start" data-act="wex-set" data-i="'+i+'">+ подход</button></div>';
+  }).join('');
+}
+$('#w-draft').addEventListener('input',e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.wk)return;
+  const b=WLOG[+t.dataset.i];if(b&&b.sets[+t.dataset.j])b.sets[+t.dataset.j][t.dataset.wk]=t.value;
+});
+function draftSets(){
+  return WLOG.map(b=>({ex:b.ex,s:b.sets.map(x=>({w:num(x.w),r:Math.round(num(x.r))})).filter(x=>x.r>=1&&((SL_EX[b.ex]||{}).t!=='w'||x.w>0))})).filter(b=>b.s.length);
+}
+function setsText(sets){
+  return sets.map(b=>EXMAP[b.ex].name+': '+b.s.map(x=>((SL_EX[b.ex]||{}).t==='rep'?'':fmt1(x.w)+'×')+x.r).join(', ')).join('\n');
+}
+
 /* ---------- muscle map ---------- */
-const MM={view:'front',sel:null,drawn:''};
+const MM={view:'front',sel:null,drawn:'',lv:{},det:{}};
+function muscleLevels(){
+  const all=[];dayIds().forEach(ds=>day(ds).workouts.forEach(w=>{if(w.sets&&w.sets.length)all.push({date:ds,sets:w.sets})}));
+  const since=dstr(new Date(Date.now()-90*864e5));
+  const res=slMuscleLevels(all,curWeight(),EXMAP,since);
+  MM.det=res;MM.lv={};for(const k in res)MM.lv[k]=res[k].level;
+}
+function renderMuscleInfo(){
+  const m=MM.sel,box=$('#mm-lvl');
+  if(!m){box.innerHTML='';return}
+  const d=MM.det[m];
+  if(!d){box.innerHTML='<p class="note">Пока нет подходов на эту группу за 90 дней. Внеси их в «Записать тренировку», и мышца окрасится.</p>';return}
+  const e=EXMAP[d.ex];
+  box.innerHTML='<div class="mm-lvl"><i style="background:'+SL_COLORS[d.level-1]+'"></i>'+MUSCLES[m][0]+': '+SL_NAMES[d.level-1].toLowerCase()+'</div>'+
+    '<p class="note">Лучший результат: '+esc(e.name)+', '+((SL_EX[d.ex]||{}).t==='rep'?'':fmt1(d.w)+' кг × ')+d.r+' ('+fmtShort(d.date)+').'+(d.level<5&&d.next?' До уровня «'+SL_NAMES[d.level].toLowerCase()+'»: '+d.next+'.':'')+'</p>';
+}
+function refreshMuscleColors(){
+  muscleLevels();
+  $$('#mm-fig .mm-m').forEach(p=>{
+    p.setAttribute('class','mm-m'+(MM.lv[p.dataset.m]?' lv'+MM.lv[p.dataset.m]:'')+(p.dataset.m===MM.sel?' on':''));
+  });
+  renderMuscleInfo();
+}
 function renderMuscles(){
   const fig=$('#mm-fig');
-  if(MM.drawn!==MM.view){fig.innerHTML=mmFigure(MM.view);MM.drawn=MM.view}
-  $$('#mm-fig .mm-m').forEach(p=>p.classList.toggle('on',p.dataset.m===MM.sel));
+  muscleLevels();
+  if(MM.drawn!==MM.view){fig.innerHTML=mmFigure(MM.view,MM.lv);MM.drawn=MM.view}
+  $$('#mm-fig .mm-m').forEach(p=>{p.setAttribute('class','mm-m'+(MM.lv[p.dataset.m]?' lv'+MM.lv[p.dataset.m]:'')+(p.dataset.m===MM.sel?' on':''))});
   $$('#mm-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===MM.view)));
   $('#mm-chips').innerHTML=mmChips(MM.sel);
+  $('#mm-legend').innerHTML=SL_NAMES.map((n,i)=>'<span><i style="background:'+SL_COLORS[i]+'"></i>'+n+'</span>').join('')+'<span><i style="background:#b9c3d8"></i>нет записей</span>';
+  renderMuscleInfo();
   $('#mm-panel').innerHTML=mmPanel(MM.sel);
 }
 $('#mm-fig').addEventListener('keydown',e=>{
@@ -2087,6 +2183,11 @@ document.addEventListener('click',ev=>{
   else if(a==='next-day'){if(S.sel<today()){S.sel=addDays(S.sel,1);syncDates();render()}}
   else if(a==='add-food'){openSheet(b.dataset.meal,b.dataset.panel);if(b.dataset.panel==='barcode'&&NATIVE&&b.id==='add-barcode-btn')bridge('scanBarcode')}
   else if(a==='import-meal'){importMeal()}
+  else if(a==='wex-add'){const id=$('#w-ex-pick').value;if(!id){toast('Выбери упражнение в списке');return}
+    const prev=lastSets(id);WLOG.push({ex:id,sets:prev||[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});$('#w-ex-pick').value='';renderDraft()}
+  else if(a==='wex-del'){WLOG.splice(+b.dataset.i,1);renderDraft()}
+  else if(a==='wex-set'){const bl=WLOG[+b.dataset.i];if(bl){const l=bl.sets[bl.sets.length-1]||{w:'',r:''};bl.sets.push({w:l.w,r:l.r});renderDraft()}}
+  else if(a==='wex-setdel'){const bl=WLOG[+b.dataset.i];if(bl){bl.sets.splice(+b.dataset.j,1);if(!bl.sets.length)WLOG.splice(+b.dataset.i,1);renderDraft()}}
   else if(a==='sync-on'){syConnect()}
   else if(a==='sync-now'){syncNow(true)}
   else if(a==='sync-off'){syDisconnect()}
@@ -2139,9 +2240,13 @@ document.addEventListener('click',ev=>{
   else if(a==='save-workout'){
     const date=$('#w-date').value||today(); if(date>today()){toast('Нельзя записать тренировку в будущее');return}
     const min=num($('#w-min').value); if(!(min>0)){toast('Укажи длительность');return}
-    const w={id:rid(),type:$('#w-type').value,min:Math.round(min),kcal:Math.round(num($('#w-kcal').value)),notes:$('#w-notes').value.trim().slice(0,1000)};
+    const sets=draftSets();
+    let notes=$('#w-notes').value.trim();
+    if(sets.length&&!notes)notes=setsText(sets);
+    const w={id:rid(),type:$('#w-type').value,min:Math.round(min),kcal:Math.round(num($('#w-kcal').value)),notes:notes.slice(0,1000)};
+    if(sets.length)w.sets=sets;
     const d=clone(day(date)); d.workouts.push(w); if(!setDay(date,d))return;
-    $('#w-notes').value='';$('#w-kcal').value='';updateWkHint();
+    $('#w-notes').value='';$('#w-kcal').value='';WLOG=[];renderDraft();updateWkHint();
     toast('Тренировка записана: '+fmtDate(date));
   }
   else if(a==='del-workout'){
@@ -2222,7 +2327,7 @@ loadAll();
 migrateReminders();
 refreshNativeStatus();
 renderRemPresets();
-syLoad();syncDates();fillGoals();render();renderMuscles();
+syLoad();syncDates();fillGoals();fillExPicker();render();renderMuscles();
 if(SY.on)setTimeout(()=>syncNow(false),1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SY.on&&Date.now()-SY.lastTry>60000)syncNow(false)});
 if(NATIVE){
