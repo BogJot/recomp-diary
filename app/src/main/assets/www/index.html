@@ -258,14 +258,14 @@ details.list[open] summary{margin-bottom:4px}
 /* nav */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-nav.tabs .in{max-width:540px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
-nav.tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;font-size:11px;font-weight:700;color:var(--muted);min-height:52px;min-width:0;white-space:nowrap}
+nav.tabs .in{max-width:540px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px}
+nav.tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;font-size:10px;font-weight:700;color:var(--muted);min-height:52px;min-width:0;white-space:nowrap;letter-spacing:-.1px}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button[aria-current="page"]{color:var(--accent)}
 /* the highlight slides to the chosen tab instead of jumping */
 nav.tabs .in{position:relative}
-nav.tabs .pill{position:absolute;left:0;top:0;bottom:0;width:calc((100% - 8px) / 5);border-radius:12px;background:var(--accent-soft);
-  transform:translateX(calc(var(--i,0) * (100% + 2px)));transition:transform .26s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+nav.tabs .pill{position:absolute;left:0;top:0;bottom:0;width:calc((100% - 5px) / 6);border-radius:12px;background:var(--accent-soft);
+  transform:translateX(calc(var(--i,0) * (100% + 1px)));transition:transform .26s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 nav.tabs button{position:relative;transition:color .2s ease}
 nav.tabs button svg{transition:transform .2s ease}
 nav.tabs button[aria-current="page"] svg{transform:translateY(-1px) scale(1.06)}
@@ -319,6 +319,20 @@ nav.tabs button[aria-current="page"] svg{transform:translateY(-1px) scale(1.06)}
 .an-w2{stroke:var(--accent,#30a46c);stroke-width:4}
 .an-eq{stroke:var(--muted);stroke-width:2;opacity:.7}
 .an-note{fill:var(--muted);font-size:11px}
+.rc-top{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.rc-subs{display:flex;flex-wrap:wrap;gap:6px}
+.rc-list{display:flex;flex-direction:column;gap:8px}
+.rc-s{display:flex;flex-direction:column;gap:3px}
+.rc-nums{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted)}
+.rc-nums b{color:var(--ink)}
+.rc-tab{width:100%;border-collapse:collapse;font-size:14px}
+.rc-tab th{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:right;padding:2px 0}
+.rc-tab th:first-child{text-align:left}
+.rc-tab td{padding:5px 0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.rc-tab td:first-child{text-align:left;white-space:normal;padding-right:8px}
+.rc-tab .pc{color:var(--muted);font-size:12px}
+.rc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.rc-acts a.mini{text-decoration:none;display:inline-flex;align-items:center}
 .ex-video{display:inline-block;margin:4px 0 2px;text-decoration:none}
 .mm-sub{margin-top:6px}
 details.ex{border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--surface)}
@@ -467,6 +481,17 @@ details.route summary{cursor:pointer;list-style-position:inside}
   </section>
 
   <!-- ===== CHARTS ===== -->
+  <section id="view-recipes" class="view" hidden>
+    <h1>Рецепты</h1>
+    <div class="rc-top">
+      <div class="seg" id="rc-cats" style="--segs:3"></div>
+      <div class="rc-subs" id="rc-subs"></div>
+      <input type="search" id="rc-search" placeholder="Поиск: курица, творог, суп…" aria-label="Поиск рецепта">
+    </div>
+    <div class="rc-list" id="rc-list"></div>
+    <p class="note" id="rc-note">Граммы и калорийность посчитаны по сырым продуктам из таблицы состава, поэтому реальные цифры могут отличаться на 5–10% (зависит от жарки, воды и масла). Фото блюда и похожие рецепты открываются кнопкой в браузере.</p>
+  </section>
+
   <section id="view-charts" class="view" hidden>
     <h1>График</h1>
     <div class="seg" id="range-seg" style="--segs:5" role="group" aria-label="Период">
@@ -704,6 +729,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
 <nav class="tabs" aria-label="Разделы">
   <div class="in"><span class="pill" aria-hidden="true"></span>
     <button data-act="tab" data-tab="today" aria-current="page"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg>Еда</button>
+    <button data-act="tab" data-tab="recipes"><svg class="i" viewBox="0 0 24 24"><path d="M6 3.5h9.5a2.5 2.5 0 0 1 2.5 2.5v14.5H8.5A2.5 2.5 0 0 1 6 18z"/><path d="M6 18a2.5 2.5 0 0 1 2.5-2.5H18M10 7.5h5M10 10.5h4"/></svg>Рецепты</button>
     <button data-act="tab" data-tab="charts"><svg class="i" viewBox="0 0 24 24"><path d="M5.5 19.5v-6M10 19.5v-14M14.5 19.5v-9M19 19.5v-11"/></svg>График</button>
     <button data-act="tab" data-tab="workouts"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>Тренировки</button>
     <button data-act="tab" data-tab="progress"><svg class="i" viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg>Прогресс</button>
@@ -863,6 +889,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
 <script src="sync.js"></script>
 <script src="strength.js"></script>
 <script src="anim.js"></script>
+<script src="recipes.js"></script>
 <script>
 (function(){
 "use strict";
@@ -2155,8 +2182,49 @@ function addBarcodeFood(){
   $('#bc-box').hidden=true;bcStatus('',false);$('#bc-code').value='';S.bc=null;
 }
 
+/* ---------- recipes ---------- */
+const RCV={cat:'gain',sub:'all',q:''};
+function rcMatch(r){
+  if(RCV.q){
+    const q=RCV.q.toLowerCase();
+    return r.name.toLowerCase().includes(q)||r.ing.some(x=>(RC_ING[x[0]]||[''])[0].toLowerCase().includes(q));
+  }
+  return r.cat===RCV.cat&&(RCV.sub==='all'||r.sub===RCV.sub);
+}
+function rcCard(r){
+  const q=rcPortion(r), tot=rcTotals(r,1), subName=RC_CATS[r.cat].subs[r.sub];
+  const rows=r.ing.map(x=>{const d=RC_ING[x[0]];return '<tr><td>'+esc(d[0])+'<span class="pc">'+esc(rcPieces(x[0],x[1]))+'</span></td><td>'+fmt(x[1])+' г</td><td>'+fmt1(x[1]/r.por)+' г</td></tr>'}).join('');
+  return '<details class="ex"><summary><span class="ex-n">'+esc(r.name)+'</span>'
+    +'<span class="rc-nums"><span><b>'+fmt(q.k)+'</b> ккал</span><span>Б <b>'+fmt1(q.p)+'</b></span><span>Ж <b>'+fmt1(q.f)+'</b></span><span>У <b>'+fmt1(q.c)+'</b></span><span>'+r.mins+' мин</span></span></summary>'
+    +'<div class="ex-b"><div class="ex-eq">'+esc(RC_CATS[r.cat].name)+' · '+esc(subName)+' · порций: '+r.por+'</div>'
+    +'<table class="rc-tab"><thead><tr><th>Продукт</th><th>Всё блюдо</th><th>1 порция</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +'<div class="ex-h">Как готовить</div><ol>'+r.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
+    +'<p class="ex-tip">На 1 порцию: '+fmt(q.g)+' г сырых продуктов, '+fmt(q.k)+' ккал, белок '+fmt1(q.p)+' г, жир '+fmt1(q.f)+' г, углеводы '+fmt1(q.c)+' г.</p>'
+    +'<div class="rc-acts"><button class="mini" data-act="rc-add" data-id="'+r.id+'">Добавить 1 порцию в дневник</button>'
+    +'<a class="mini" target="_blank" rel="noopener" href="'+rcPhotoUrl(r)+'">Фото блюда</a>'
+    +'<a class="mini" target="_blank" rel="noopener" href="'+rcRecipeUrl(r)+'">Другие рецепты</a></div></div></details>';
+}
+function renderRecipes(){
+  if(typeof RC_LIST==='undefined')return;
+  $('#rc-cats').innerHTML=Object.keys(RC_CATS).map(k=>'<button data-act="rc-cat" data-c="'+k+'" aria-pressed="'+(!RCV.q&&k===RCV.cat)+'">'+esc(RC_CATS[k].name)+'</button>').join('');
+  const subs=RC_CATS[RCV.cat].subs;
+  $('#rc-subs').hidden=!!RCV.q;
+  $('#rc-subs').innerHTML=['all'].concat(Object.keys(subs)).map(k=>'<button class="mchip" data-act="rc-sub" data-s="'+k+'" aria-pressed="'+(k===RCV.sub)+'">'+(k==='all'?'Все':esc(subs[k]))+'</button>').join('');
+  const L=RC_LIST.filter(rcMatch);
+  $('#rc-list').innerHTML=L.length?L.map(rcCard).join(''):'<p class="note">Ничего не нашлось. Попробуй другое слово.</p>';
+}
+function addRecipe(id){
+  const r=RC_LIST.find(x=>x.id===id); if(!r)return;
+  const q=rcPortion(r), date=S.sel, meal=defaultMeal();
+  const before=clone(day(date)), d=clone(before);
+  d.foods.push({id:rid(),meal,name:r.name.slice(0,80),grams:q.g,kcal:q.k,p:q.p,f:q.f,c:q.c});
+  if(!setDay(date,d))return;
+  render();
+  toast('Добавлено: '+r.name+' · '+fmt(q.k)+' ккал',()=>{setDay(date,before);render()});
+}
+
 /* ---------- events ---------- */
-const TAB_ORDER=['today','charts','workouts','progress','profile'];
+const TAB_ORDER=['today','recipes','charts','workouts','progress','profile'];
 function switchTab(tab){
   const from=TAB_ORDER.indexOf(S.tab), to=TAB_ORDER.indexOf(tab);
   S.tab=tab; TAB_ORDER.forEach(t=>{$('#view-'+t).hidden=t!==S.tab});
@@ -2166,6 +2234,7 @@ function switchTab(tab){
   if(from>=0&&to>=0&&from!==to){v.classList.remove('enter-l','enter-r');void v.offsetWidth;v.classList.add(to>from?'enter-r':'enter-l')}
   if(S.tab==='profile'){fillGoals();S.remDraft=null;renderRem()}
   if(S.tab==='charts'){S.rsel=null;renderCharts(true)}
+  if(S.tab==='recipes')renderRecipes();
   window.scrollTo(0,0);
 }
 document.addEventListener('animationend',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('view'))t.classList.remove('enter-l','enter-r')});
@@ -2203,6 +2272,9 @@ document.addEventListener('click',ev=>{
   else if(a==='sync-on'){syConnect()}
   else if(a==='sync-now'){syncNow(true)}
   else if(a==='sync-off'){syDisconnect()}
+  else if(a==='rc-cat'){RCV.cat=b.dataset.c;RCV.sub='all';RCV.q='';$('#rc-search').value='';renderRecipes()}
+  else if(a==='rc-sub'){RCV.sub=b.dataset.s;renderRecipes()}
+  else if(a==='rc-add')addRecipe(b.dataset.id);
   else if(a==='mm-view'){MM.view=b.dataset.v;renderMuscles(true)}
   else if(a==='muscle'){MM.sel=MM.sel===b.dataset.m&&b.classList.contains('mm-m')?null:b.dataset.m;if(MM.sel)MM.view=mmViewOf(MM.sel,MM.view);renderMuscles(true);
     if(MM.sel){const p=$('#mm-panel');p.scrollIntoView({block:'nearest',behavior:'smooth'})}}
@@ -2308,6 +2380,7 @@ document.addEventListener('change',e=>{
   const t=e.target; if(t&&t.id&&t.id.startsWith('rem-on-')){const li=t.closest('.rem');if(li)li.classList.toggle('off',!t.checked)}
 });
 $('#food-search').addEventListener('input',renderPresets);
+$('#rc-search').addEventListener('input',e=>{RCV.q=e.target.value.trim();renderRecipes()});
 $('#sel-grams').addEventListener('input',updateSel);
 ['#bc-k','#bc-p','#bc-f','#bc-c','#bc-grams'].forEach(s=>$(s).addEventListener('input',updateBcOut));
 ['#rec-k','#rec-p','#rec-f','#rec-c'].forEach(s=>$(s).addEventListener('input',updateRecOut));
