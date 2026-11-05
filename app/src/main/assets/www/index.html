@@ -359,6 +359,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
   .res-item .nums{grid-template-columns:repeat(3,1fr)}
   .rem-top{grid-template-columns:24px 88px minmax(0,1fr) 32px}
 }
+@media (min-width:900px){.wrap{max-width:720px}nav.tabs .in{max-width:720px}.sheet{max-width:640px}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -648,6 +649,18 @@ details.route summary{cursor:pointer;list-style-position:inside}
       </div>
     </div>
 
+    <div class="card" id="sync-card">
+      <div class="row between"><h2>Синхронизация</h2><span class="chip" id="sync-chip">—</span></div>
+      <p class="note" id="sync-note"></p>
+      <label class="field" id="sync-cid-wrap" hidden>ID клиента Google<input type="text" id="sync-cid" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+      <div class="row">
+        <button class="btn primary" style="flex:1" data-act="sync-on" id="sync-on">Войти через Google</button>
+        <button class="btn primary" style="flex:1" data-act="sync-now" id="sync-now" hidden>Синхронизировать</button>
+        <button class="btn" data-act="sync-off" id="sync-off" hidden>Отключить</button>
+      </div>
+      <p class="note" id="sync-err" style="color:var(--warn)" hidden></p>
+    </div>
+
     <p class="note" id="store-note" style="padding:0 2px"></p>
   </section>
 </div>
@@ -811,6 +824,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
 <!-- Russian names and values per 100 g for dishes the on-device model recognises -->
 <script src="food_db.js"></script>
 <script src="muscles.js"></script>
+<script src="sync.js"></script>
 <script>
 (function(){
 "use strict";
@@ -934,11 +948,12 @@ function loadAll(){
   let raw=null;
   if(NATIVE)raw=bridge('loadData');else{try{raw=localStorage.getItem(LKEY)}catch(e){}}
   if(raw){try{const o=JSON.parse(raw);if(o&&typeof o==='object')S.docs=o}catch(e){}}
+  if(!S.docs._mt||typeof S.docs._mt!=='object')S.docs._mt={};
   S.loaded=true;
 }
 function setDoc(id,data){
   if(!S.loaded){toast('Дневник ещё загружается, попробуй через секунду');return false}
-  S.docs[id]=data;saveAll();render();return true;
+  S.docs[id]=data;touch(id);saveAll();render();return true;
 }
 function setDay(date,d){const empty=!d.foods.length&&!d.steps&&!d.workouts.length&&!d.water;return setDoc('d-'+date,empty?null:d)}
 function saveSettings(patch){return setDoc('settings',Object.assign({},S.docs.settings||{},patch))}
@@ -952,7 +967,7 @@ function toast(msg,undo){
 }
 
 /* ---------- render ---------- */
-function render(){renderToday();renderWorkouts();renderProgress();renderGoalInfo();renderApp();renderStore();renderCharts();pushStatus()}
+function render(){renderSync();renderToday();renderWorkouts();renderProgress();renderGoalInfo();renderApp();renderStore();renderCharts();pushStatus()}
 
 function renderStore(){
   if(NATIVE&&S.ver==null){S.ver=bridge('appVersion')||''}
@@ -1584,7 +1599,7 @@ window.__onSteps=function(map){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
     const n=Math.round(Number(map[date])||0); if(n<=0)continue;
     const cur=S.docs['d-'+date]; if(cur&&cur.steps===n)continue;
-    const d=clone(day(date)); d.steps=n; S.docs['d-'+date]=d; changed=true;
+    const d=clone(day(date)); d.steps=n; S.docs['d-'+date]=d; touch('d-'+date); changed=true;
   }
   if(changed){saveAll();render()}
 };
@@ -1603,6 +1618,7 @@ window.__onResume=function(){
   const t=today();
   if(S.lastToday!==t){if(S.sel===S.lastToday){S.sel=t;syncDates()}S.lastToday=t}
   refreshNativeStatus();render();syncSteps();
+  if(SY.on&&Date.now()-SY.lastTry>60000)syncNow(false);
 };
 window.__onBack=function(){
   if(!$('#sheet').hidden){closeSheet();return true}
@@ -1798,6 +1814,105 @@ function parseItems(text){
   return arr.map(x=>({name:String(x.name||x.title||'Блюдо').slice(0,80),grams:num(x.grams||x.weight),kcal:num(x.kcal||x.calories),
     p:num(x.protein!=null?x.protein:x.p),f:num(x.fat!=null?x.fat:x.f),c:num(x.carbs!=null?x.carbs:x.c)})).filter(x=>x.kcal>0||x.grams>0);
 }
+/* ---------- sync through Google Drive ---------- */
+const SYKEY='recomp-sync';
+const GOOGLE_WEB_CLIENT_ID=''; // web client ID from Google Cloud; on the web it can also be pasted in the Profile
+const SY={on:false,busy:false,last:0,email:'',err:'',clientId:'',token:'',exp:0,timer:null,again:false,lastTry:0};
+function syLoad(){try{const o=JSON.parse(localStorage.getItem(SYKEY)||'null');if(o){SY.on=!!o.on;SY.last=+o.last||0;SY.email=o.email||'';SY.clientId=o.clientId||''}}catch(e){}}
+function sySave(){try{localStorage.setItem(SYKEY,JSON.stringify({on:SY.on,last:SY.last,email:SY.email,clientId:SY.clientId}))}catch(e){}}
+function syClientId(){return GOOGLE_WEB_CLIENT_ID||SY.clientId}
+function touch(id){
+  if(!S.docs._mt||typeof S.docs._mt!=='object')S.docs._mt={};
+  S.docs._mt[id]=Date.now();S.rev=(S.rev||0)+1;scheduleSync();
+}
+function scheduleSync(){if(!SY.on)return;clearTimeout(SY.timer);SY.timer=setTimeout(()=>syncNow(false),4000)}
+let tokenWait=null;
+window.__onDriveToken=function(res){
+  const w=tokenWait;tokenWait=null;if(!w)return;
+  if(res&&res.token)w.ok(res.token);else w.fail(new Error(res&&res.error||'token'));
+};
+function loadGsi(){
+  if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+  return new Promise((ok,fail)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+    s.onload=()=>ok();s.onerror=()=>fail(new Error('offline'));document.head.appendChild(s)});
+}
+function getToken(interactive){
+  if(SY.token&&Date.now()<SY.exp)return Promise.resolve(SY.token);
+  const keep=t=>{SY.token=t;return t};
+  if(NATIVE){
+    if(typeof window.AndroidBridge.getDriveToken!=='function')return Promise.reject(new Error('unavailable'));
+    return new Promise((ok,fail)=>{tokenWait={ok,fail};try{window.AndroidBridge.getDriveToken(!!interactive)}catch(e){tokenWait=null;fail(e)}})
+      .then(t=>{SY.exp=Date.now()+45*60000;return keep(t)});
+  }
+  return loadGsi().then(()=>new Promise((ok,fail)=>{
+    const id=syClientId();if(!id){fail(new Error('no_client'));return}
+    const tc=google.accounts.oauth2.initTokenClient({client_id:id,scope:SYNC_SCOPE,
+      callback:r=>{if(r.error||!r.access_token){fail(new Error(r.error||'token'));return}SY.exp=Date.now()+(+r.expires_in||3600)*1000-60000;ok(keep(r.access_token))},
+      error_callback:e=>fail(new Error('popup:'+(e&&e.type||'closed')))});
+    tc.requestAccessToken(interactive?{}:{prompt:'none'});
+  }));
+}
+function syErr(e){
+  const m=String(e&&e.message||e);
+  if(m==='no_client')return 'Не задан ID клиента Google.';
+  if(m==='unavailable')return 'Вход через Google здесь недоступен. Обнови приложение.';
+  if(/needs_consent|popup|interaction_required|access_denied|login_required/.test(m))return 'Нужно подтвердить доступ: нажми «Синхронизировать».';
+  if(e&&(e.status===401||e.status===403))return 'Нет доступа к Google Диску. Нажми «Отключить» и войди заново.';
+  if(/offline|Failed to fetch|NetworkError|Load failed/i.test(m))return 'Нет связи с интернетом.';
+  return 'Не получилось синхронизировать. Попробуй ещё раз.';
+}
+function syPlain(){const o={};for(const k in S.docs){if(k!=='_mt'&&S.docs[k]!=null)o[k]=S.docs[k]}return o}
+async function syncNow(interactive){
+  if(!S.loaded||!SY.on&&!interactive)return;
+  if(SY.busy){SY.again=true;return}
+  SY.busy=true;SY.err='';SY.lastTry=Date.now();renderSync();
+  try{
+    for(let round=0;round<3;round++){
+      const rev=S.rev||0;
+      let token=await getToken(interactive),remote;
+      try{remote=await driveRead(token)}
+      catch(e){if(e.status===401){SY.token='';token=await getToken(interactive);remote=await driveRead(token)}else throw e}
+      const m=syncMerge({docs:syPlain(),mt:Object.assign({},S.docs._mt)},remote.data||{docs:{},mt:{}},SY.last);
+      if((S.rev||0)!==rev)continue; // something was edited while waiting: merge again
+      if(m.changedLocal){S.docs=Object.assign({_mt:m.mt},m.docs);saveAll();render()}
+      else{S.docs._mt=m.mt;saveAll()}
+      if(m.changedRemote||!remote.id)await driveWrite(token,remote.id,syncPack(m.docs,m.mt));
+      SY.last=Date.now();sySave();
+      if(!SY.email)driveEmail(token).then(e=>{if(e){SY.email=e;sySave();renderSync()}});
+      break;
+    }
+  }catch(e){SY.err=syErr(e)}
+  SY.busy=false;
+  if(SY.err&&!SY.last&&interactive){SY.on=false;sySave()}
+  renderSync();
+  if(SY.again){SY.again=false;scheduleSync()}
+}
+function renderSync(){
+  const on=SY.on;
+  $('#sync-chip').textContent=!on?'выключена':SY.busy?'идёт…':SY.err?'ошибка':'включена';
+  $('#sync-chip').className='chip'+(on&&!SY.err&&!SY.busy?' good':SY.err&&on?' warn':'');
+  const t=SY.last?new Date(SY.last):null;
+  $('#sync-note').textContent=on
+    ?(SY.email?'Аккаунт: '+SY.email+'. ':'')+(t?'Последняя синхронизация: '+(t.toDateString()===new Date().toDateString()?'':fmtShort(dstr(t))+', ')+pad(t.getHours())+':'+pad(t.getMinutes())+'.':'Первая синхронизация ещё не прошла.')
+    :'Записи на телефоне и на компьютере станут общими. Они хранятся в твоём Google Диске, в скрытой папке приложения: другие люди их не видят.';
+  $('#sync-cid-wrap').hidden=NATIVE||!!GOOGLE_WEB_CLIENT_ID||on;
+  $('#sync-on').hidden=on;$('#sync-now').hidden=!on;$('#sync-off').hidden=!on;
+  $('#sync-now').disabled=SY.busy;$('#sync-on').disabled=SY.busy;
+  const er=$('#sync-err');er.hidden=!SY.err;er.textContent=SY.err||'';
+}
+function syConnect(){
+  if(!NATIVE&&!GOOGLE_WEB_CLIENT_ID){
+    const id=$('#sync-cid').value.trim();
+    if(!/\.apps\.googleusercontent\.com$/.test(id)){SY.err='Вставь ID клиента, он заканчивается на .apps.googleusercontent.com';renderSync();return}
+    SY.clientId=id;
+  }
+  SY.on=true;SY.last=0;sySave();syncNow(true);
+}
+function syDisconnect(){
+  clearTimeout(SY.timer);SY.on=false;SY.last=0;SY.email='';SY.token='';SY.err='';sySave();renderSync();
+  toast('Синхронизация выключена. Записи остались на этом устройстве.');
+}
+
 /* ---------- muscle map ---------- */
 const MM={view:'front',sel:null,drawn:''};
 function renderMuscles(){
@@ -1927,7 +2042,7 @@ function addBarcodeFood(){
   const entry={code:S.bc&&S.bc.code||'',n:it.name,k:num($('#bc-k').value),p:num($('#bc-p').value),f:num($('#bc-f').value),c:num($('#bc-c').value),g:Math.round(it.grams)};
   const idx=entry.code?items.findIndex(p=>p.code===entry.code):items.findIndex(p=>p.n===entry.n);
   if(idx>=0)items[idx]=entry;else items.unshift(entry);
-  S.docs.products={items:items.slice(0,300)};
+  S.docs.products={items:items.slice(0,300)};touch('products');
   if(!addFoods([it]))return;
   $('#bc-box').hidden=true;bcStatus('',false);$('#bc-code').value='';S.bc=null;
 }
@@ -1972,6 +2087,9 @@ document.addEventListener('click',ev=>{
   else if(a==='next-day'){if(S.sel<today()){S.sel=addDays(S.sel,1);syncDates();render()}}
   else if(a==='add-food'){openSheet(b.dataset.meal,b.dataset.panel);if(b.dataset.panel==='barcode'&&NATIVE&&b.id==='add-barcode-btn')bridge('scanBarcode')}
   else if(a==='import-meal'){importMeal()}
+  else if(a==='sync-on'){syConnect()}
+  else if(a==='sync-now'){syncNow(true)}
+  else if(a==='sync-off'){syDisconnect()}
   else if(a==='mm-view'){MM.view=b.dataset.v;renderMuscles(true)}
   else if(a==='muscle'){MM.sel=MM.sel===b.dataset.m&&b.classList.contains('mm-m')?null:b.dataset.m;if(MM.sel)MM.view=mmViewOf(MM.sel,MM.view);renderMuscles(true);
     if(MM.sel){const p=$('#mm-panel');p.scrollIntoView({block:'nearest',behavior:'smooth'})}}
@@ -2104,7 +2222,9 @@ loadAll();
 migrateReminders();
 refreshNativeStatus();
 renderRemPresets();
-syncDates();fillGoals();render();renderMuscles();
+syLoad();syncDates();fillGoals();render();renderMuscles();
+if(SY.on)setTimeout(()=>syncNow(false),1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SY.on&&Date.now()-SY.lastTry>60000)syncNow(false)});
 if(NATIVE){
   pushReminders();
   syncSteps();

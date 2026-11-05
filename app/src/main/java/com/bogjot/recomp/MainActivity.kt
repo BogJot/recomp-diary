@@ -16,6 +16,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -26,6 +27,10 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewAssetLoader
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.AuthorizationResult
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.Scope
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -78,6 +83,58 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) deliverFoodFile(uri)
+    }
+
+    // Access to the hidden app folder in the user's Google Drive, used to sync the diary between devices.
+    private val driveConsentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        try {
+            val auth = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(result.data)
+            reportDriveResult(auth)
+        } catch (_: Exception) {
+            driveReply(error = "access_denied")
+        }
+    }
+
+    private fun driveReply(token: String? = null, error: String? = null) {
+        val json = JSONObject()
+        if (token != null) json.put("token", token) else json.put("error", error ?: "failed")
+        callJs("window.__onDriveToken && window.__onDriveToken($json)")
+    }
+
+    private fun reportDriveResult(auth: AuthorizationResult) {
+        val token = auth.accessToken
+        if (token.isNullOrEmpty()) driveReply(error = "failed") else driveReply(token = token)
+    }
+
+    private fun requestDriveToken(interactive: Boolean) {
+        val request = AuthorizationRequest.Builder()
+            .setRequestedScopes(listOf(Scope(DRIVE_APPDATA_SCOPE)))
+            .build()
+        try {
+            Identity.getAuthorizationClient(this)
+                .authorize(request)
+                .addOnSuccessListener { auth ->
+                    if (auth.hasResolution()) {
+                        val pending = auth.pendingIntent
+                        if (!interactive || pending == null) {
+                            driveReply(error = "needs_consent")
+                        } else {
+                            try {
+                                driveConsentLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
+                            } catch (_: Exception) {
+                                driveReply(error = "failed")
+                            }
+                        }
+                    } else {
+                        reportDriveResult(auth)
+                    }
+                }
+                .addOnFailureListener { driveReply(error = "failed") }
+        } catch (_: Exception) {
+            driveReply(error = "unavailable")
+        }
     }
 
     // A dish file that arrived before the page was ready is kept here and delivered after load.
@@ -502,6 +559,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun getDriveToken(interactive: Boolean) {
+            runOnUiThread { requestDriveToken(interactive) }
+        }
+
+        @JavascriptInterface
         fun pickFoodFile() {
             runOnUiThread {
                 try {
@@ -569,5 +631,6 @@ class MainActivity : AppCompatActivity() {
         const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
         const val CLAUDE_PACKAGE = "com.anthropic.claude"
         const val MAX_FOOD_FILE = 1_000_000
+        const val DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
     }
 }
