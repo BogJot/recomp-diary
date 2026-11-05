@@ -721,9 +721,15 @@ function mmViewOf(m, cur) {
   return MM_PATHS.front[m] ? "front" : "back";
 }
 
+function mmVideoUrl(e) {
+  return "https://www.youtube.com/results?search_query=" + encodeURIComponent(e.name + " техника выполнения");
+}
+
 function mmExercise(e, m) {
   var h = '<details class="ex" data-ex="' + e.id + '"><summary><span class="ex-n">' + e.name + '</span><span class="ex-d">' + e.dose + '</span></summary><div class="ex-b">';
   h += '<div class="ex-eq">' + e.equip + '</div>';
+  if (typeof anSvg === "function") h += '<div class="ex-anim">' + anSvg(e.id) + '</div>';
+  h += '<a class="mini ex-video" target="_blank" rel="noopener" href="' + mmVideoUrl(e) + '">▶ Смотреть видео техники</a>';
   h += '<div class="ex-h">Как делать</div><ol>' + e.steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>";
   h += '<div class="ex-h">Частые ошибки</div><ul>' + e.mistakes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
   h += '<p class="ex-tip">' + e.tip + '</p>';

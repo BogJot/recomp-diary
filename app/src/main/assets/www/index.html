@@ -309,6 +309,17 @@ nav.tabs button[aria-current="page"] svg{transform:translateY(-1px) scale(1.06)}
 .mchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #mm-panel{margin-top:10px;display:flex;flex-direction:column;gap:8px}
 .mm-title{margin:0;font-size:18px}
+.ex-anim{margin:8px auto 6px;max-width:300px;background:var(--surface2,rgba(127,127,127,.08));border-radius:12px;padding:6px}
+.an{display:block;width:100%;height:auto}
+.an line,.an circle{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.an-b{stroke:var(--ink);stroke-width:5}
+.an-b2{stroke:var(--muted);stroke-width:5}
+.an-h{fill:var(--ink)!important;stroke:none}
+.an-w{fill:var(--accent,#30a46c)!important;stroke:none}
+.an-w2{stroke:var(--accent,#30a46c);stroke-width:4}
+.an-eq{stroke:var(--muted);stroke-width:2;opacity:.7}
+.an-note{fill:var(--muted);font-size:11px}
+.ex-video{display:inline-block;margin:4px 0 2px;text-decoration:none}
 .mm-sub{margin-top:6px}
 details.ex{border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--surface)}
 details.ex summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px;padding:11px 0;min-height:44px;justify-content:center}
@@ -851,6 +862,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
 <script src="muscles.js"></script>
 <script src="sync.js"></script>
 <script src="strength.js"></script>
+<script src="anim.js"></script>
 <script>
 (function(){
 "use strict";
