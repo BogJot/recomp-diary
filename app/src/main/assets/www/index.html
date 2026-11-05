@@ -284,6 +284,31 @@ nav.tabs button[aria-current="page"] svg{transform:translateY(-1px) scale(1.06)}
 .sheet{background:var(--surface);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;
   padding:14px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
 .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto}
+.mm-fig{width:min(100%,250px);margin:6px auto 2px}
+.mm-fig svg{display:block;width:100%;height:auto}
+.mm-body{fill:var(--sunk);stroke:var(--line);stroke-width:1.2;stroke-linejoin:round}
+.mm-m{fill:var(--accent);fill-opacity:.2;stroke:var(--accent);stroke-opacity:.5;stroke-width:1;cursor:pointer;transition:fill-opacity .15s;outline:none;-webkit-tap-highlight-color:transparent}
+.mm-m.on{fill-opacity:.8;stroke-opacity:1}
+.mm-m:focus-visible{stroke-width:2.5;stroke-opacity:1}
+.mm-det{fill:none;stroke:var(--muted);stroke-opacity:.45;stroke-width:1;pointer-events:none}
+.mm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.mchip{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;min-height:34px}
+.mchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#mm-panel{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.mm-title{margin:0;font-size:18px}
+.mm-sub{margin-top:6px}
+details.ex{border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--surface)}
+details.ex summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px;padding:11px 0;min-height:44px;justify-content:center}
+details.ex summary::-webkit-details-marker{display:none}
+details.ex[open] summary{border-bottom:1px solid var(--line)}
+.ex-n{font-weight:700;font-size:15px}
+.ex-d{font-size:12px;color:var(--muted)}
+.ex-b{padding:10px 0 12px;display:flex;flex-direction:column;gap:6px}
+.ex-b ol,.ex-b ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.ex-eq{font-size:12px;font-weight:700;color:var(--accent)}
+.ex-h{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.ex-tip{margin:4px 0;font-size:14px;background:var(--accent-soft);border-radius:10px;padding:8px 10px}
+.ex-b .mini{align-self:flex-start}
 .seg{display:grid;grid-template-columns:repeat(var(--segs,4),1fr);background:var(--sunk);border-radius:12px;padding:4px;gap:4px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:9px 2px;font-weight:700;font-size:13px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -382,6 +407,8 @@ details.route summary{cursor:pointer;list-style-position:inside}
       <button class="btn" data-act="add-food" data-panel="barcode" id="add-barcode-btn"><svg class="i" viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12"/></svg>Штрихкод</button>
       <button class="btn" data-act="add-food" data-panel="list"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
     </div>
+    <button class="btn" data-act="import-meal" id="import-meal-btn"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>Импорт блюда из файла</button>
+    <input type="file" id="import-file" accept=".json,application/json,text/plain" hidden>
 
     <div class="card">
       <div class="row between"><h2>Вода</h2><span class="chip water num" id="water-chip">—</span></div>
@@ -465,6 +492,15 @@ details.route summary{cursor:pointer;list-style-position:inside}
         <span class="chip" id="wk-streak">—</span>
       </div>
       <div class="week" id="week"></div>
+    </div>
+
+    <div class="card" id="mm-card">
+      <div class="row between"><h2>Карта мышц</h2>
+        <div class="seg" id="mm-seg" style="--segs:2;width:160px"><button data-act="mm-view" data-v="front" aria-pressed="true">Спереди</button><button data-act="mm-view" data-v="back" aria-pressed="false">Сзади</button></div>
+      </div>
+      <div class="mm-fig" id="mm-fig"></div>
+      <div class="mm-chips" id="mm-chips"></div>
+      <div id="mm-panel"></div>
     </div>
 
     <div class="card">
@@ -774,6 +810,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
 
 <!-- Russian names and values per 100 g for dishes the on-device model recognises -->
 <script src="food_db.js"></script>
+<script src="muscles.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1744,19 +1781,80 @@ window.__onClipboard=function(text){
   $('#claude-box').open=true;
   showPhotoItems(items);
 };
-function parseItems(text){
+function parseJsonLoose(text){
   let data=null;
   const tryParse=s=>{try{return JSON.parse(s)}catch(e){return undefined}};
   const fence=text.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if(fence)data=tryParse(fence[1].trim());
   if(data===undefined||data===null){const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a>=0&&b>a)data=tryParse(text.slice(a,b+1))}
   if(data===undefined||data===null){const a=text.indexOf('['),b=text.lastIndexOf(']');if(a>=0&&b>a)data=tryParse(text.slice(a,b+1))}
+  return data||null;
+}
+function parseItems(text){
+  const data=parseJsonLoose(text);
   if(!data)return null;
   const arr=Array.isArray(data)?data:Array.isArray(data.items)?data.items:null;
   if(!arr)return null;
   return arr.map(x=>({name:String(x.name||x.title||'Блюдо').slice(0,80),grams:num(x.grams||x.weight),kcal:num(x.kcal||x.calories),
     p:num(x.protein!=null?x.protein:x.p),f:num(x.fat!=null?x.fat:x.f),c:num(x.carbs!=null?x.carbs:x.c)})).filter(x=>x.kcal>0||x.grams>0);
 }
+/* ---------- muscle map ---------- */
+const MM={view:'front',sel:null,drawn:''};
+function renderMuscles(){
+  const fig=$('#mm-fig');
+  if(MM.drawn!==MM.view){fig.innerHTML=mmFigure(MM.view);MM.drawn=MM.view}
+  $$('#mm-fig .mm-m').forEach(p=>p.classList.toggle('on',p.dataset.m===MM.sel));
+  $$('#mm-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===MM.view)));
+  $('#mm-chips').innerHTML=mmChips(MM.sel);
+  $('#mm-panel').innerHTML=mmPanel(MM.sel);
+}
+$('#mm-fig').addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('mm-m')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+});
+
+/* ---------- dish file from the chat ---------- */
+// File format: {"recomp":1,"id":"…","date":"2026-11-05","meal":"lunch","items":[{name,grams,kcal,protein,fat,carbs}]}
+function parseMeal(text){
+  text=String(text||'').replace(/^﻿/,'');
+  const items=parseItems(text);
+  if(!items||!items.length)return null;
+  let meta={};
+  const o=parseJsonLoose(text);if(o&&!Array.isArray(o)&&typeof o==='object')meta=o;
+  let id=meta.id!=null?String(meta.id).slice(0,60):'';
+  if(!id){let h=5381;const s=JSON.stringify(items);for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;id='h'+(h>>>0).toString(36)}
+  const date=/^\d{4}-\d{2}-\d{2}$/.test(meta.date||'')&&meta.date<=today()?meta.date:'';
+  const meal=MEALS.some(m=>m[0]===meta.meal)?meta.meal:'';
+  return {id,date,meal,items};
+}
+function mealImported(id){
+  for(const ds of dayIds())if(day(ds).foods.some(f=>f.imp===id))return ds;
+  return '';
+}
+window.__onFoodFile=function(text){
+  text=String(text||'');
+  if(!text.trim()){toast('Не получилось прочитать файл');return}
+  const m=parseMeal(text);
+  if(!m){toast('В файле нет данных о блюде');return}
+  const dup=mealImported(m.id);
+  if(dup){toast('Это блюдо уже добавлено'+(dup===today()?' сегодня':' '+fmtShort(dup)));return}
+  const date=m.date||today(), meal=m.meal||defaultMeal();
+  const before=clone(day(date)), d=clone(before);
+  m.items.forEach(it=>d.foods.push({id:rid(),meal,imp:m.id,name:String(it.name||'Еда').slice(0,80),grams:Math.round(num(it.grams)),
+    kcal:Math.round(num(it.kcal)),p:Math.round(num(it.p)*10)/10,f:Math.round(num(it.f)*10)/10,c:Math.round(num(it.c)*10)/10}));
+  if(!setDay(date,d))return;
+  const kcal=m.items.reduce((a,x)=>a+Math.round(num(x.kcal)),0);
+  S.sel=date;syncDates();switchTab('today');render();
+  const label=m.items.length>1?m.items.length+' поз.':m.items[0].name;
+  toast('Добавлено: '+label+' · '+fmt(kcal)+' ккал',()=>{setDay(date,before)});
+};
+function importMeal(){
+  if(NATIVE)bridge('pickFoodFile');
+  else $('#import-file').click();
+}
+$('#import-file').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  const r=new FileReader();r.onload=()=>window.__onFoodFile(r.result);r.onerror=()=>toast('Не получилось прочитать файл');r.readAsText(f);
+});
 function showPhotoItems(items){
   S.photoItems=items;
   if(!items.length){photoStatus('Еды не нашлось. Попробуй другое фото или добавь уточнение.',false);$('#photo-res').innerHTML='';return}
@@ -1873,6 +1971,15 @@ document.addEventListener('click',ev=>{
   else if(a==='prev-day'){S.sel=addDays(S.sel,-1);syncDates();render()}
   else if(a==='next-day'){if(S.sel<today()){S.sel=addDays(S.sel,1);syncDates();render()}}
   else if(a==='add-food'){openSheet(b.dataset.meal,b.dataset.panel);if(b.dataset.panel==='barcode'&&NATIVE&&b.id==='add-barcode-btn')bridge('scanBarcode')}
+  else if(a==='import-meal'){importMeal()}
+  else if(a==='mm-view'){MM.view=b.dataset.v;renderMuscles(true)}
+  else if(a==='muscle'){MM.sel=MM.sel===b.dataset.m&&b.classList.contains('mm-m')?null:b.dataset.m;if(MM.sel)MM.view=mmViewOf(MM.sel,MM.view);renderMuscles(true);
+    if(MM.sel){const p=$('#mm-panel');p.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+  else if(a==='ex-note'){
+    const e=EXERCISES.find(x=>x.id===b.dataset.ex);if(!e)return;
+    const ta=$('#w-notes'),line=e.name+' ('+e.dose+') × __ кг';
+    if(ta.value.split('\n').some(l=>l.indexOf(e.name)===0)){toast('Уже в заметках');return}
+    ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+line;toast('Добавлено в заметки: '+e.name)}
   else if(a==='close-sheet'){closeSheet()}
   else if(a==='panel'){setPanel(b.dataset.panel)}
   else if(a==='preset'){selectPreset(b.dataset.id)}
@@ -1997,7 +2104,7 @@ loadAll();
 migrateReminders();
 refreshNativeStatus();
 renderRemPresets();
-syncDates();fillGoals();render();
+syncDates();fillGoals();render();renderMuscles();
 if(NATIVE){
   pushReminders();
   syncSteps();

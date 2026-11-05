@@ -74,6 +74,68 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) preparePhoto(uri)
     }
 
+    private val pickFoodFileLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) deliverFoodFile(uri)
+    }
+
+    // A dish file that arrived before the page was ready is kept here and delivered after load.
+    private var pendingFood: String? = null
+
+    private fun readFoodText(uri: Uri): String? = try {
+        contentResolver.openInputStream(uri)?.use { input ->
+            val bytes = input.readBytes()
+            if (bytes.size > MAX_FOOD_FILE) null else String(bytes, Charsets.UTF_8)
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun deliverFoodFile(uri: Uri) {
+        val text = readFoodText(uri) ?: ""
+        pendingFood = text
+        flushPendingFood()
+    }
+
+    private fun flushPendingFood() {
+        val text = pendingFood ?: return
+        if (!pageReady) return
+        pendingFood = null
+        callJs("window.__onFoodFile && window.__onFoodFile(${JSONObject.quote(text)})")
+    }
+
+    private fun handleIncoming(intent: Intent?) {
+        if (intent == null) return
+        val uri: Uri? = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> {
+                @Suppress("DEPRECATION")
+                val stream = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                stream
+            }
+            else -> null
+        }
+        if (uri != null) {
+            deliverFoodFile(uri)
+        } else if (intent.action == Intent.ACTION_SEND) {
+            val shared = intent.getStringExtra(Intent.EXTRA_TEXT)
+            if (!shared.isNullOrBlank()) {
+                pendingFood = shared
+                flushPendingFood()
+            }
+        }
+        // Do not process the same intent again after a rotation or resume.
+        intent.action = null
+        intent.data = null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncoming(intent)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,6 +175,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = true
+                flushPendingFood()
             }
         }
 
@@ -131,6 +194,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         webView.loadUrl("https://$APP_HOST/assets/www/index.html")
+        if (savedInstanceState == null) handleIncoming(intent)
     }
 
     override fun onResume() {
@@ -438,6 +502,17 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun pickFoodFile() {
+            runOnUiThread {
+                try {
+                    pickFoodFileLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
+                } catch (_: Exception) {
+                    callJs("window.__onFoodFile && window.__onFoodFile('')")
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun readClipboard() {
             runOnUiThread {
                 val clip = getSystemService(ClipboardManager::class.java)?.primaryClip
@@ -493,5 +568,6 @@ class MainActivity : AppCompatActivity() {
         const val APP_HOST = "appassets.androidplatform.net"
         const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
         const val CLAUDE_PACKAGE = "com.anthropic.claude"
+        const val MAX_FOOD_FILE = 1_000_000
     }
 }
