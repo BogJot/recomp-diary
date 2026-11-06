@@ -4,8 +4,12 @@
 /* ---------- muscle groups ---------- */
 // key, name, short note on how to train the group
 var MUSCLES = {
-  chest:     ["Грудь", "Жим + разводка. 10–16 рабочих подходов в неделю, верх груди (наклон 30°) не забывай."],
-  shoulders: ["Плечи", "Три пучка: передний работает в жимах, средний растёт от махов, задний от обратных разведений. 12–20 подходов в неделю."],
+  chest_upper: ["Верх груди", "Ключичный пучок. Жимы и разводки на наклонной скамье 30°, кроссовер снизу вверх. 4–8 подходов в неделю."],
+  chest_mid:   ["Середина груди", "Самая большая часть груди. Жимы лёжа, «бабочка», разводки. 6–10 подходов в неделю."],
+  chest_lower: ["Низ груди", "Нижние волокна. Брусья с наклоном вперёд, кроссовер сверху вниз, жимы лёжа. 3–6 подходов в неделю."],
+  delt_front:  ["Передняя дельта", "Много работает во всех жимах груди и над головой, отдельно её качать почти не нужно. 4–8 прямых подходов в неделю."],
+  delt_side:   ["Средняя дельта", "Даёт ширину плеч. Махи в стороны гантелями и в кроссовере, 10–16 подходов в неделю."],
+  delt_rear:   ["Задняя дельта", "Отстаёт у большинства. Обратные разведения и тяга к лицу, плюс работа в тягах. 8–12 подходов в неделю."],
   back:      ["Спина", "Широчайшие и середина спины: вертикальная тяга (подтягивания, верхний блок) и горизонтальная (Т-гриф, блок, гантель). 12–20 подходов в неделю."],
   traps:     ["Трапеции", "Верх спины и шея. Хватает 6–10 подходов в неделю, часть работы получают в тягах."],
   lowback:   ["Поясница", "Разгибатели спины держат осанку. 4–8 подходов в неделю, без рывков и перегибов."],
@@ -18,7 +22,13 @@ var MUSCLES = {
   hamstrings:["Бицепс бедра", "Задняя поверхность бедра: румынская тяга и сгибания ног. 6–10 подходов в неделю."],
   calves:    ["Икры", "Любят полную амплитуду и паузу внизу. 8–12 подходов в неделю."]
 };
-var MUSCLE_ORDER = ["chest", "shoulders", "back", "traps", "lowback", "biceps", "triceps", "forearms", "abs", "glutes", "quads", "hamstrings", "calves"];
+var MUSCLE_ORDER = ["chest_upper", "chest_mid", "chest_lower", "delt_front", "delt_side", "delt_rear", "back", "traps", "lowback", "biceps", "triceps", "forearms", "abs", "glutes", "quads", "hamstrings", "calves"];
+// groups for the exercise picker and the chips
+var MUSCLE_GROUPS = [
+  ["Грудь", ["chest_upper", "chest_mid", "chest_lower"]], ["Плечи", ["delt_front", "delt_side", "delt_rear"]],
+  ["Спина", ["back", "traps", "lowback"]], ["Руки", ["biceps", "triceps", "forearms"]], ["Пресс", ["abs"]],
+  ["Ноги", ["glutes", "quads", "hamstrings", "calves"]]
+];
 
 /* ---------- exercises ---------- */
 var EXERCISES = [];
@@ -618,6 +628,42 @@ E("press-calf", "Подъём на носки в жиме ногами", ["calve
 ], ["Блокировка коленей", "Короткая амплитуда", "Слишком тяжёлый вес"],
   "Хороший способ нагрузить икры, когда нет отдельного тренажёра.");
 
+
+/* ---------- chest and shoulders split into parts ---------- */
+var EX_PARTS = {
+  "db-bench": [["chest_mid", "chest_lower"], ["chest_upper", "delt_front", "triceps"]],
+  "db-incline": [["chest_upper"], ["chest_mid", "delt_front", "triceps"]],
+  "machine-chest": [["chest_mid", "chest_lower"], ["chest_upper", "delt_front", "triceps"]],
+  "incline-machine": [["chest_upper"], ["chest_mid", "delt_front", "triceps"]],
+  "pec-deck": [["chest_mid"], ["chest_upper", "chest_lower", "delt_front"]],
+  "cable-fly-high": [["chest_lower", "chest_mid"], ["delt_front"]],
+  "cable-fly-low": [["chest_upper"], ["chest_mid", "delt_front"]],
+  "pushup": [["chest_mid", "chest_lower"], ["triceps", "delt_front", "abs"]],
+  "dip-chest": [["chest_lower"], ["chest_mid", "triceps", "delt_front"]],
+  "db-fly": [["chest_mid"], ["chest_upper", "chest_lower", "delt_front"]],
+  "pullover": [["chest_mid", "back"], ["chest_lower", "triceps"]],
+  "db-ohp": [["delt_front", "delt_side"], ["triceps", "chest_upper", "traps"]],
+  "machine-shoulder": [["delt_front", "delt_side"], ["triceps"]],
+  "lateral-raise": [["delt_side"], ["traps", "delt_front"]],
+  "cable-lateral": [["delt_side"], ["traps"]],
+  "rear-delt-machine": [["delt_rear"], ["back", "traps"]],
+  "rear-delt-db": [["delt_rear"], ["back", "traps"]],
+  "face-pull": [["delt_rear", "traps"], ["back", "delt_side"]],
+  "front-raise": [["delt_front"], ["chest_upper", "delt_side"]],
+  "arnold": [["delt_front", "delt_side"], ["triceps"]],
+  "straight-arm-pd": [null, ["abs", "chest_lower"]],
+  "dip-tri": [null, ["chest_lower", "delt_front"]],
+  "close-pushup": [null, ["chest_mid", "delt_front"]],
+  "plank": [null, ["lowback", "delt_front"]],
+  "side-plank": [null, ["delt_side"]],
+  "pallof": [null, ["delt_front"]]
+};
+EXERCISES.forEach(function (e) {
+  var p = EX_PARTS[e.id];
+  if (p) { if (p[0]) e.main = p[0]; if (p[1]) e.sec = p[1]; }
+  if (/-row$/.test(e.id) && e.sec.indexOf("delt_rear") < 0) e.sec.push("delt_rear");
+});
+
 /* ---------- helpers ---------- */
 function exercisesFor(m) {
   var main = [], sec = [];
@@ -630,89 +676,94 @@ function exercisesFor(m) {
 
 /* ---------- body drawing ---------- */
 // Everything is drawn for the right half (x from 100 to 200) and mirrored for the left half.
-var BODY_HALF = [
-  "M100 58 C112 60 126 63 138 68 C146 71 150 80 150 92 C149 112 143 132 138 152 C135 168 134 184 136 200 C137 208 138 214 138 222 L100 228 Z", // torso
-  "M138 67 C152 62 164 70 166 88 C168 108 169 128 169 148 C170 172 174 196 177 218 C178 226 178 234 176 240 C172 244 164 242 162 234 C160 222 156 200 154 178 C152 156 150 134 148 112 C146 98 140 86 136 74 Z", // arm
-  "M100 220 L138 220 C142 250 140 282 134 312 C134 336 132 366 130 392 C130 404 132 416 134 424 C128 430 116 430 108 428 C108 416 109 404 108 392 C106 366 105 336 105 318 C102 286 100 250 100 220 Z" // leg
-];
-var BODY_HEAD = '<ellipse cx="100" cy="27" rx="15.5" ry="19.5"/><path d="M91 43 L109 43 L111 62 L89 62 Z"/>';
+var FG_BODY = "M100,43 C104,43 107,44 108,46 L109,55 C113,60 122,62 131,64 C142,65 152,69 157,78 C161,86 162,96 162,106 C163,120 164,136 165,150 C169,160 172,172 174,186 C175,196 176,204 176,210 C179,214 181,220 181,228 C181,236 179,244 175,248 C172,250 169,248 168,244 C166,238 165,232 165,224 C163,218 161,212 160,206 C157,192 153,176 150,160 C148,152 147,146 146,140 C145,130 144,120 143,112 C142,124 140,140 138,152 C136,162 135,170 135,180 C136,190 139,200 140,210 C143,224 143,244 141,262 C139,282 136,300 134,316 C134,322 135,328 137,336 C139,348 138,362 135,376 C132,388 129,398 128,406 C129,414 133,422 135,428 C135,433 130,436 122,436 L112,436 C109,436 108,432 109,426 C110,418 110,410 110,402 C109,390 107,378 106,366 C105,352 105,340 107,328 C108,322 108,316 107,310 C105,296 104,282 103,268 C102,254 101,240 100,228 Z";
+var FG_HEAD = '<ellipse cx="100" cy="25" rx="14.5" ry="18.5"/>';
 
-function mmAbs() {
-  var rows = [[118, 11, 119], [131, 11, 118], [144, 11, 117], [157, 12, 116], [171, 12, 114]], out = [];
+function fgAbs() {
+  var rows = [[122, 12, 118], [135, 12, 117.5], [148, 13, 117], [162, 13, 116.5]], out = [];
   rows.forEach(function (r) {
     var y = r[0], h = r[1], x = r[2];
-    out.push("M101 " + y + " L" + x + " " + y + " C" + (x + 1) + " " + (y + 3) + " " + (x + 1) + " " + (y + h - 3) + " " + x + " " + (y + h) + " L101 " + (y + h) + " Z");
+    out.push("M101.2," + y + " L" + (x - 1) + "," + y + " C" + (x + 1) + "," + (y + 2) + " " + (x + 1) + "," + (y + h - 2) + " " + x + "," + (y + h) + " L101.2," + (y + h) + " Z");
   });
-  out.push("M101 185 L113 185 C114 192 111 199 101 205 Z");
-  out.push("M121 116 C128 118 134 126 135 140 C135 156 131 172 127 188 C124 188 121 188 119 187 C121 168 121 140 121 116 Z"); // oblique
-  out.push("M138 99 C141 103 142 108 141 113 C138 111 136 107 136 101 Z"); // serratus
-  out.push("M137 115 C140 119 140 124 138 128 C135 125 134 120 135 116 Z");
+  out.push("M101.2,176 L116,176 C117,187 113,199 101.2,211 Z");
   return out;
 }
 
-// muscle regions (right half). Tapping any of them selects the group.
 var MM_PATHS = {
   front: {
-    traps:     ["M104 55 C112 59 120 63 128 67 C126 72 122 75 118 76 C112 70 108 62 104 55 Z"],
-    shoulders: ["M128 69 C134 66 141 67 145 72 C143 82 139 90 134 97 C131 88 129 78 128 69 Z",
-                "M145 72 C151 70 157 74 159 83 C160 93 156 102 151 108 C147 103 140 99 134 97 C139 90 143 82 145 72 Z"],
-    chest:     ["M101 80 C110 75 120 73 128 77 C134 81 137 87 137 93 C127 93 112 93 101 91 Z",
-                "M101 93 C112 95 127 95 137 95 C137 103 131 110 123 113 C114 115 106 113 101 109 Z"],
-    abs:       mmAbs(),
-    biceps:    ["M149 113 C157 111 164 115 166 125 L167 148 C161 152 155 152 152 150 C150 137 149 125 149 113 Z"],
-    forearms:  ["M155 158 C161 156 168 158 171 164 L175 214 C171 218 166 218 163 215 C161 196 157 176 155 158 Z",
-                "M152 158 L155 158 C157 176 161 196 163 215 C160 217 157 217 155 214 C153 196 152 176 152 158 Z"],
-    quads:     ["M127 226 C135 230 139 244 138 262 C137 284 132 304 126 316 C124 306 124 292 124 276 C124 256 124 240 127 226 Z",
-                "M113 224 C119 223 125 225 127 228 C124 240 124 256 124 276 C124 294 124 306 126 316 L118 318 C115 296 113 262 113 224 Z",
-                "M102 236 C108 240 112 250 113 264 C114 288 118 304 118 318 C112 320 107 314 105 304 C102 284 101 258 102 236 Z"],
-    calves:    ["M109 330 C114 326 120 326 123 332 C124 354 122 380 120 402 C115 404 112 403 110 400 C108 380 107 352 109 330 Z",
-                "M123 332 C128 336 130 346 129 360 C128 376 126 390 124 400 C122 401 121 402 120 402 C122 380 124 354 123 332 Z"]
+    traps: ["M109,55 C114,60 122,62 132,64 C125,67 118,68 111,67 C110,63 109,59 109,55 Z"],
+    chest_upper: ["M101.5,71 C112,67 124,66 134,67 C138,72 141,82 143,95 C130,88 116,84 101.5,84 Z"],
+    chest_mid: ["M101.5,84 C116,84 130,88 143,95 L143,100 C130,99 116,101 101.5,105 Z"],
+    chest_lower: ["M101.5,105 C116,101 130,99 143,100 C141,110 134,118 124,121 C114,123 106,122 101.5,119 Z"],
+    delt_front: ["M134,67 C141,64 149,65 153,70 C152,84 149,96 145,106 C144,96 142,85 139,77 C137,73 136,70 134,67 Z"],
+    delt_side: ["M153,70 C158,73 162,82 162,94 C162,104 159,112 154,118 C151,112 148,108 145,106 C149,96 152,84 153,70 Z"],
+    biceps: ["M146,111 C151,113 156,118 158,128 C160,138 160,146 158,154 C154,157 150,156 148,152 C146,140 145,125 146,111 Z"],
+    triceps: ["M158.5,121 C161.5,127 163.5,138 163.5,150 C161.5,153 160,155 158.5,154 C160.5,146 160.5,135 158.5,121 Z"],
+    forearms: ["M158,157 C164,156 168,160 170,167 C172,177 172,186 170,194 C167,190 163,182 160,174 C158,168 157,162 158,157 Z",
+               "M149.5,158 C152,157 155,157 158,157 C157,162 158,168 160,174 C163,182 167,190 170,194 C172,200 173,204 174,207 C170,209 166,210 162,208 C158,196 154,180 150,162 Z"],
+    abs: fgAbs().concat([
+      "M120.5,123 C127,122 133,125 137,132 C137,148 136,166 135,180 C132,191 127,199 119,207 C120.5,190 121,170 120.8,150 C120.7,140 120.6,131 120.5,123 Z",
+      "M133,107 C137,108 140,111 141,115 C138,116 135,114 133,111 Z",
+      "M133,116 C137,117 140,121 139,125 C136,125 134,122 133,119 Z"]),
+    quads: ["M124,222 C130,216 136,214 140,214 C143,230 142,252 140,272 C138,292 135,306 130,318 C127,312 125,306 124,300 C126,288 127,278 127,268 C127,252 126,236 124,222 Z",
+            "M114,228 C118,222 122,220 124,222 C126,236 127,252 127,268 C127,284 125,298 122,310 C119,300 116,288 115,274 C114,258 113,242 114,228 Z",
+            "M108.5,273 C112.5,281 116.5,293 119.5,306 C118.5,316 114.5,320 110.5,318 C107.5,312 106.5,302 106.5,292 C106.5,284 107.5,278 108.5,273 Z"],
+    calves: ["M108,332 C112,330 116,334 118,342 C119,358 118,374 115,386 C112,386 110,382 109,374 C107,360 107,346 108,332 Z",
+             "M123,336 C128,336 131,344 131,356 C130,374 128,390 125,402 C122,402 121,400 121,396 C122,376 122,354 123,336 Z",
+             "M132.5,341 C136,348 137,360 135,373 C133,368 132.5,360 132.5,352 Z"]
   },
   back: {
-    traps:     ["M100 50 C108 55 118 60 128 66 C125 74 118 79 111 80 C106 72 102 62 100 50 Z",
-                "M100 82 C108 82 116 84 121 89 C118 100 110 112 102 124 L100 128 Z"],
-    shoulders: ["M128 67 C140 63 152 67 157 78 C160 90 156 101 150 107 C146 98 138 90 131 85 C130 78 129 72 128 67 Z"],
-    back:      ["M122 89 C129 87 135 90 138 96 C137 103 132 107 126 106 C122 101 121 95 122 89 Z",
-                "M124 108 C130 108 135 110 138 114 C136 119 130 120 126 119 C124 115 123 111 124 108 Z",
-                "M108 122 C118 114 130 114 140 120 C140 140 134 162 126 178 C118 174 111 165 108 152 C107 142 107 132 108 122 Z"],
-    lowback:   ["M101 154 C105 152 109 156 110 164 C112 180 111 198 108 212 L101 214 Z"],
-    triceps:   ["M149 113 C155 111 160 113 162 120 C164 132 163 142 160 150 C156 152 152 150 151 144 C150 132 149 122 149 113 Z",
-                "M162 120 C165 124 166 134 165 144 C164 148 162 150 160 150 C163 142 164 132 162 120 Z"],
-    forearms:  ["M155 158 C161 156 168 158 171 164 L175 214 C171 218 166 218 163 215 C161 196 157 176 155 158 Z",
-                "M152 158 L155 158 C157 176 161 196 163 215 C160 217 157 217 155 214 C153 196 152 176 152 158 Z"],
-    glutes:    ["M101 210 C113 204 129 207 136 221 C138 237 128 249 115 251 C107 251 102 247 101 241 Z",
-                "M120 194 C128 195 136 201 139 211 C133 206 126 204 118 205 C118 201 119 197 120 194 Z"],
-    hamstrings:["M118 258 C126 254 135 256 137 264 C136 286 132 304 126 318 C122 318 119 318 118 316 C120 296 120 276 118 258 Z",
-                "M102 256 C108 253 114 254 118 258 C120 276 120 296 118 316 C112 318 107 314 105 304 C102 288 101 272 102 256 Z"],
-    calves:    ["M118 330 C125 328 130 334 130 344 C130 360 127 376 124 390 C121 392 119 392 118 390 C119 372 119 350 118 330 Z",
-                "M106 328 C111 326 116 328 118 330 C119 350 119 372 118 390 C113 392 109 388 108 382 C106 364 105 344 106 328 Z",
-                "M109 394 C113 392 118 392 122 394 C122 402 121 410 119 416 L112 416 C110 410 109 402 109 394 Z"]
+    traps: ["M101,46 C104,52 107,57 110,61 C118,63 126,65 133,67 C122,71 110,73 101,73 Z",
+            "M101,74 C110,74 122,72 133,68 C128,76 121,84 116,92 C112,108 107,128 101,150 Z"],
+    delt_rear: ["M133,68 C141,65 150,67 154,72 C154,84 151,96 146,104 C141,98 136,92 131,88 C132,80 133,74 133,68 Z"],
+    delt_side: ["M154,72 C159,76 162,86 162,96 C162,106 159,113 154,118 C151,112 149,108 146,104 C151,96 154,84 154,72 Z"],
+    back: ["M117,93 C122,86 129,85 133,89 C137,94 139,100 139,108 C134,111 127,112 120,110 C117,104 116,98 117,93 Z",
+           "M121,112 C128,113 134,113 140,111 C141,116 140,121 137,124 C131,122 125,118 121,112 Z",
+           "M107,128 C114,120 126,118 140,124 C141,140 139,156 136,170 C132,184 124,196 112,204 C108,194 105,180 104,166 C104,152 105,140 107,128 Z"],
+    lowback: ["M101,150 C105,152 109,160 110,172 C111,186 110,198 108,208 C105,210 103,210 101,210 Z"],
+    triceps: ["M145,110 C150,108 155,112 156,120 C157,134 156,144 153,152 C149,155 146,152 146,148 C144,134 144,122 145,110 Z",
+              "M156,108 C160,112 163,120 163,132 C163,142 161,150 157,154 C156,146 157,134 156,120 C156,116 156,112 156,108 Z"],
+    forearms: ["M158,157 C164,156 168,160 170,167 C172,177 172,186 170,194 C167,190 163,182 160,174 C158,168 157,162 158,157 Z",
+               "M149.5,158 C152,157 155,157 158,157 C157,162 158,168 160,174 C163,182 167,190 170,194 C172,200 173,204 174,207 C170,209 166,210 162,208 C158,196 154,180 150,162 Z"],
+    glutes: ["M118,196 C127,196 135,201 139,210 C132,206 124,204 116,205 C116,201 117,198 118,196 Z",
+             "M101,210 C112,204 128,205 138,214 C142,226 139,240 130,248 C120,253 107,251 101,245 Z"],
+    hamstrings: ["M120,256 C128,253 137,257 139,266 C139,286 135,302 129,318 C125,318 122,317 120,315 C122,296 122,276 120,256 Z",
+                 "M103,256 C109,252 115,253 120,256 C122,276 122,296 120,315 C114,317 108,313 106,305 C103,289 102,272 103,256 Z"],
+    calves: ["M119,330 C126,328 132,334 133,346 C133,362 129,376 123,386 C121,386 120,384 119,382 C120,364 120,348 119,330 Z",
+             "M106,330 C111,326 116,327 119,330 C120,348 120,364 119,382 C114,386 109,382 108,374 C106,360 105,344 106,330 Z",
+             "M110,388 C115,386 121,386 125,388 C125,398 123,406 120,412 L114,412 C112,406 110,398 110,388 Z"]
   }
 };
-var MM_LINES = {
-  front: "M100 76 L100 205",
-  back: "M100 52 L100 214"
+var FG_DECOR = {
+  front: ["M101,232 C106,232 111,236 114,242 C114,256 112,266 108.5,272 C105,262 102,248 101,236 Z",
+          "M114,319 C117,316 122,316 124,319 C125,324 124,329 120,331 C116,330 113,326 114,319 Z",
+          "M102,47 C104,49 106,53 107.5,57 L106.5,66 C105,61 103,55 102,51 Z"],
+  back: ["M109,316 C113,320 117,322 121,321 C119,325 115,327 111,326 Z"]
 };
-var MM_NAMES_VIEW = { front: "Спереди", back: "Сзади" };
 
-// levels: { muscle: 1..5 } colours a group by strength level, none stays neutral
-function mmFigure(view, levels) {
-  levels = levels || {};
-  var s = '<svg viewBox="0 0 200 440" role="group" aria-label="Фигура, ' + MM_NAMES_VIEW[view].toLowerCase() + '">';
-  s += '<g class="mm-body">' + BODY_HEAD;
-  BODY_HALF.forEach(function (d) { s += '<path d="' + d + '"/><path d="' + d + '" transform="matrix(-1 0 0 1 200 0)"/>'; });
-  s += '</g>';
-  var regs = MM_PATHS[view];
+var MM_NAMES_VIEW = { front: "Спереди", back: "Сзади" };
+var MM_MIRROR = "matrix(-1 0 0 1 200 0)";
+
+// levels: { muscle: 1..5 } colours a group by strength level, none stays neutral.
+// opt.mark: { muscle: "main" | "sec" } for small figures in exercise cards (no taps, no shading).
+function mmFigure(view, levels, opt) {
+  levels = levels || {}; opt = opt || {};
+  var mark = opt.mark, M = MM_MIRROR, regs = MM_PATHS[view];
+  var s = '<svg viewBox="0 0 200 440" role="' + (mark ? 'img' : 'group') + '" aria-label="Фигура, ' + MM_NAMES_VIEW[view].toLowerCase() + '">';
+  if (!mark) s += '<defs><radialGradient id="mmSh" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>';
+  s += '<g class="mm-body">' + FG_HEAD + '<path d="' + FG_BODY + '"/><path d="' + FG_BODY + '" transform="' + M + '"/></g>';
+  FG_DECOR[view].forEach(function (d) { s += '<path class="mm-x" d="' + d + '"/><path class="mm-x" d="' + d + '" transform="' + M + '"/>'; });
   Object.keys(regs).forEach(function (k) {
-    var lv = levels[k] ? " lv" + levels[k] : "";
+    var c = mark ? (mark[k] ? " " + mark[k] : "") : (levels[k] ? " lv" + levels[k] : "");
     regs[k].forEach(function (d) {
-      var a = ' class="mm-m' + lv + '" data-act="muscle" data-m="' + k + '" tabindex="0" role="button" aria-label="' + MUSCLES[k][0] + '"';
-      s += '<path' + a + ' d="' + d + '"/><path' + a + ' d="' + d + '" transform="matrix(-1 0 0 1 200 0)"/>';
+      var a = mark ? ' class="mm-m' + c + '"' : ' class="mm-m' + c + '" data-act="muscle" data-m="' + k + '" tabindex="0" role="button" aria-label="' + MUSCLES[k][0] + '"';
+      s += '<path' + a + ' d="' + d + '"/><path' + a + ' d="' + d + '" transform="' + M + '"/>';
     });
   });
-  s += '<path class="mm-det" d="' + MM_LINES[view] + '"/>';
-  s += '</svg>';
-  return s;
+  if (!mark) Object.keys(regs).forEach(function (k) {
+    regs[k].forEach(function (d) { s += '<path class="mm-sh" d="' + d + '"/><path class="mm-sh" d="' + d + '" transform="' + M + '"/>'; });
+  });
+  return s + '</svg>';
 }
 
 // which view shows a group (first view in which it appears)
@@ -725,14 +776,24 @@ function mmVideoUrl(e) {
   return "https://www.youtube.com/results?search_query=" + encodeURIComponent(e.name + " техника выполнения");
 }
 
-function mmExercise(e, m) {
-  var h = '<details class="ex" data-ex="' + e.id + '"><summary><span class="ex-n">' + e.name + '</span><span class="ex-d">' + e.dose + '</span></summary><div class="ex-b">';
-  h += '<div class="ex-eq">' + e.equip + '</div>';
-  h += '<a class="mini ex-video" style="font-size:15px;padding:10px 16px" target="_blank" rel="noopener" href="' + mmVideoUrl(e) + '">▶ Смотреть видео техники</a>';
+// small front and back figures with the muscles of one exercise: main green, secondary orange
+function mmExFigure(id) {
+  var e = null; EXERCISES.forEach(function (x) { if (x.id === id) e = x; });
+  if (!e) return "";
+  var mark = {};
+  e.sec.forEach(function (m) { mark[m] = "sec"; });
+  e.main.forEach(function (m) { mark[m] = "main"; });
+  return '<div class="ex-figs">' + mmFigure("front", null, { mark: mark }) + mmFigure("back", null, { mark: mark }) + '</div>' +
+    '<div class="ex-key"><span><i class="k-main"></i>основные мышцы</span><span><i class="k-sec"></i>помогают</span></div>';
+}
+
+function mmExercise(e, m, kind) {
+  var h = '<details class="ex ' + (kind || "main") + '" data-ex="' + e.id + '"><summary><span class="ex-n">' + e.name + '</span><span class="ex-d">' + e.dose + ' · ' + e.equip + '</span></summary><div class="ex-b">';
+  h += '<div class="ex-fig" data-ex="' + e.id + '"></div>';
+  h += '<a class="btn ex-video" target="_blank" rel="noopener" href="' + mmVideoUrl(e) + '">▶ Смотреть видео техники</a>';
   h += '<div class="ex-h">Как делать</div><ol>' + e.steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>";
-  h += '<div class="ex-h">Частые ошибки</div><ul>' + e.mistakes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
-  h += '<p class="ex-tip">' + e.tip + '</p>';
-  h += '<button class="mini" data-act="ex-note" data-ex="' + e.id + '">Добавить в заметки тренировки</button>';
+  h += '<details class="ex-more"><summary>Частые ошибки и совет</summary><ul>' + e.mistakes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ul><p class="ex-tip">' + e.tip + '</p></details>';
+  h += '<button class="mini" data-act="ex-note" data-ex="' + e.id + '">+ В запись тренировки</button>';
   h += "</div></details>";
   return h;
 }
@@ -745,16 +806,20 @@ function mmPanel(m) {
   var h = '<div class="row between"><h3 class="mm-title">' + MUSCLES[m][0] + '</h3><span class="chip accent num">' + (L.main.length + L.sec.length) + ' упр.</span></div>';
   h += '<p class="note">' + MUSCLES[m][1] + '</p>';
   if (L.main.length) {
-    h += '<div class="eyebrow mm-sub">Основные</div>' + L.main.map(function (e) { return mmExercise(e, m); }).join("");
+    h += '<details class="exgrp main" open><summary><span>Основные</span><b class="num">' + L.main.length + '</b></summary><div class="exgrp-b">' +
+      L.main.map(function (e) { return mmExercise(e, m, "main"); }).join("") + '</div></details>';
   }
   if (L.sec.length) {
-    h += '<div class="eyebrow mm-sub">Тоже нагружают эту группу</div>' + L.sec.map(function (e) { return mmExercise(e, m); }).join("");
+    h += '<details class="exgrp sec"><summary><span>Тоже нагружают эту группу</span><b class="num">' + L.sec.length + '</b></summary><div class="exgrp-b">' +
+      L.sec.map(function (e) { return mmExercise(e, m, "sec"); }).join("") + '</div></details>';
   }
   return h;
 }
 
 function mmChips(sel) {
-  return MUSCLE_ORDER.map(function (k) {
-    return '<button class="mchip" data-act="muscle" data-m="' + k + '" aria-pressed="' + (k === sel) + '">' + MUSCLES[k][0] + "</button>";
+  return MUSCLE_GROUPS.map(function (g) {
+    return '<div class="mm-cg"><span class="mm-cg-n">' + g[0] + '</span><div class="mm-cg-c">' + g[1].map(function (k) {
+      return '<button class="mchip" data-act="muscle" data-m="' + k + '" aria-pressed="' + (k === sel) + '">' + MUSCLES[k][0] + "</button>";
+    }).join("") + '</div></div>';
   }).join("");
 }
