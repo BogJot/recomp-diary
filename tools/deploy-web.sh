@@ -10,6 +10,9 @@ touch "$dst/.nojekyll"
 cd "$dst"
 git add -A
 if git diff --cached --quiet; then echo "nothing to deploy"; exit 0; fi
-git commit -q -m "Deploy $(cd "$src" && git rev-parse --short HEAD)"
-git push -q origin HEAD:main
+git commit -q -m "Deploy $(cd "$src" && git rev-parse --short HEAD)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012AY2hPrhG6qTiFu4A2wErx"
+git push -q -u origin HEAD:main
 echo "deployed"
