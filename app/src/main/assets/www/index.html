@@ -411,7 +411,17 @@ details.ex[open] summary{border-bottom:1px solid var(--line)}
 .ex-tip{margin:4px 0;font-size:14px;background:var(--accent-soft);border-radius:10px;padding:8px 10px}
 .ex-b .mini{align-self:flex-start}
 .seg{display:grid;grid-template-columns:repeat(var(--segs,4),1fr);background:var(--sunk);border-radius:12px;padding:4px;gap:4px}
-.seg button{border:0;background:transparent;border-radius:9px;padding:9px 2px;font-weight:700;font-size:13px;color:var(--muted)}
+.seg button{border:0;background:transparent;border-radius:9px;padding:9px 2px;font-weight:700;font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet .seg button{font-size:12px}
+.dish-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.dish{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.dish-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.dish-h b{font-size:15px}
+.dish-m{font-size:12px;color:var(--muted)}
+.dish-src{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:var(--sunk);color:var(--muted);margin-right:6px;vertical-align:1px}
+.dish-a{display:flex;gap:6px;align-items:center}
+.dish-a .btn{flex:1;min-height:40px}
+.dish-a .mini{min-width:44px;min-height:40px}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .panel{display:flex;flex-direction:column;gap:12px}
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:18px;color:var(--muted);font-size:14px}
@@ -841,6 +851,7 @@ details.route summary{cursor:pointer;list-style-position:inside}
       <button data-act="panel" data-panel="barcode" id="seg-barcode">Штрихкод</button>
       <button data-act="panel" data-panel="list">Список</button>
       <button data-act="panel" data-panel="manual">Вручную</button>
+      <button data-act="panel" data-panel="mine">Мои</button>
     </div>
 
     <!-- photo -->
@@ -947,6 +958,13 @@ details.route summary{cursor:pointer;list-style-position:inside}
       </div>
       <ul class="plist" id="plist"></ul>
       <p class="note">Значения на 100 г, усреднённые. Для упаковок точнее отсканировать штрихкод или взять цифры с этикетки.</p>
+    </div>
+
+    <!-- my dishes -->
+    <div id="panel-mine" class="panel" hidden>
+      <input type="search" id="dish-search" placeholder="Поиск по моим блюдам" aria-label="Поиск по моим блюдам">
+      <div id="dish-list" class="dish-list"></div>
+      <p class="note">Сюда сами сохраняются блюда, которые ты добавил вручную или из файла. Нажми «Добавить» или выбери порцию: ½, 1 или 2.</p>
     </div>
 
     <!-- manual -->
@@ -1658,7 +1676,7 @@ function renderApp(){
   $('#add-barcode-btn').hidden=!NATIVE;
   $('#seg-photo').hidden=!NATIVE;
   $('#seg-barcode').hidden=!NATIVE;
-  $('#sheet .seg').style.setProperty('--segs',NATIVE?'4':'2');
+  $('#sheet .seg').style.setProperty('--segs',NATIVE?'5':'3');
   $('.addbar').style.gridTemplateColumns=NATIVE?'repeat(3,1fr)':'1fr';
   $('#api-route').hidden=!(NATIVE&&S.hasKey);
   $('#claude-route-title').textContent=S.foodModel?'Точнее: с помощью Claude':'Оценка с помощью Claude';
@@ -1785,7 +1803,8 @@ function closeSheet(){$('#sheet').hidden=true;document.body.classList.remove('no
 function setPanel(p){
   if((p==='photo'||p==='barcode')&&!NATIVE)p='list';
   S.panel=p;
-  ['photo','barcode','list','manual'].forEach(k=>{$('#panel-'+k).hidden=k!==p});
+  ['photo','barcode','list','manual','mine'].forEach(k=>{$('#panel-'+k).hidden=k!==p});
+  if(p==='mine')renderDishes();
   $$('#sheet .seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panel===p)));
 }
 function addFoods(items){
@@ -1797,6 +1816,50 @@ function addFoods(items){
   toast(items.length>1?'Добавлено: '+items.length:'Добавлено: '+items[0].name);
   return true;
 }
+/* ---------- my dishes: what was added by hand or from a file ---------- */
+function dishes(){
+  if(!S.docs.dishes){ // first run: collect dishes imported from files earlier
+    const by={},order=[];
+    dayIds().forEach(ds=>day(ds).foods.forEach(f=>{if(!f.imp)return;if(!by[f.imp]){by[f.imp]={id:'d'+f.imp,src:'file',t:Date.parse(ds)||0,items:[]};order.push(f.imp)}
+      by[f.imp].items.push({name:f.name,grams:f.grams,kcal:f.kcal,p:f.p,f:f.f,c:f.c})}));
+    const L=order.map(k=>by[k]).map(d=>Object.assign(d,{n:dishName(d.items)})).sort((a,b)=>b.t-a.t);
+    S.docs.dishes={items:dedupDishes(L)};
+    if(L.length)setDoc('dishes',S.docs.dishes);
+  }
+  return Array.isArray(S.docs.dishes.items)?S.docs.dishes.items:[];
+}
+function dishName(items){
+  if(items.length===1)return String(items[0].name||'Блюдо').slice(0,80);
+  const n=items.map(x=>x.name).join(' + ');return n.length>80?n.slice(0,78)+'…':n;
+}
+function dishKey(d){return d.n.toLowerCase()+'|'+Math.round(d.items.reduce((a,x)=>a+num(x.kcal),0))}
+function dedupDishes(L){const seen={};return L.filter(d=>{const k=dishKey(d);if(seen[k])return false;seen[k]=1;return true})}
+function saveDish(items,src){
+  items=items.map(it=>({name:String(it.name||'Еда').slice(0,80),grams:Math.round(num(it.grams)),kcal:Math.round(num(it.kcal)),p:Math.round(num(it.p)*10)/10,f:Math.round(num(it.f)*10)/10,c:Math.round(num(it.c)*10)/10}));
+  if(!items.length)return;
+  const d={id:rid(),n:dishName(items),src,t:Date.now(),items};
+  const L=dedupDishes([d].concat(dishes())).slice(0,200);
+  setDoc('dishes',{items:L});
+}
+function dishTot(d){return d.items.reduce((a,x)=>({k:a.k+num(x.kcal),p:a.p+num(x.p),f:a.f+num(x.f),c:a.c+num(x.c),g:a.g+num(x.grams)}),{k:0,p:0,f:0,c:0,g:0})}
+function renderDishes(){
+  const q=($('#dish-search').value||'').trim().toLowerCase();
+  const L=dishes().filter(d=>!q||d.n.toLowerCase().includes(q)||d.items.some(x=>String(x.name).toLowerCase().includes(q)));
+  $('#dish-list').innerHTML=L.length?L.map(d=>{const t=dishTot(d);
+    return '<div class="dish"><div class="dish-h"><div><b>'+esc(d.n)+'</b><div class="dish-m"><span class="dish-src">'+(d.src==='file'?'файл':'вручную')+'</span>'+
+      (t.g?fmt(t.g)+' г · ':'')+fmt(t.k)+' ккал · Б '+fmt1(t.p)+' · Ж '+fmt1(t.f)+' · У '+fmt1(t.c)+'</div>'+
+      (d.items.length>1?'<div class="dish-m">'+esc(d.items.map(x=>x.name+(x.grams?' '+fmt(x.grams)+' г':'')).join(', '))+'</div>':'')+
+      '</div><button class="icon-btn" data-act="dish-del" data-id="'+d.id+'" aria-label="Удалить из моих блюд">'+X_ICON+'</button></div>'+
+      '<div class="dish-a"><button class="mini" data-act="dish-add" data-id="'+d.id+'" data-x="0.5" aria-label="Добавить половину">½</button><button class="btn primary" data-act="dish-add" data-id="'+d.id+'" data-x="1">Добавить</button><button class="mini" data-act="dish-add" data-id="'+d.id+'" data-x="2" aria-label="Добавить двойную порцию">×2</button></div></div>'}).join('')
+    :'<p class="note">'+(q?'Ничего не нашлось.':'Пока пусто. Блюда появятся здесь, когда ты добавишь что-то вручную или из файла.')+'</p>';
+}
+function addDish(id,x){
+  const d=dishes().find(v=>v.id===id);if(!d)return;
+  x=num(x)||1;
+  addFoods(d.items.map(it=>({name:it.name+(x!==1?' ('+(x===0.5?'½':'×'+String(x).replace('.',','))+')':''),grams:it.grams*x,kcal:it.kcal*x,p:it.p*x,f:it.f*x,c:it.c*x})));
+}
+$('#dish-search').addEventListener('input',renderDishes);
+
 function renderRecent(){
   const seen={},list=[];
   for(const ds of dayIds().reverse()){const fs=day(ds).foods.slice().reverse();for(const f of fs){const key=f.name+'|'+f.grams;if(!seen[key]){seen[key]=1;list.push(f)}if(list.length>=8)break}if(list.length>=8)break}
@@ -2216,6 +2279,7 @@ window.__onFoodFile=function(text){
   m.items.forEach(it=>d.foods.push({id:rid(),meal,imp:m.id,name:String(it.name||'Еда').slice(0,80),grams:Math.round(num(it.grams)),
     kcal:Math.round(num(it.kcal)),p:Math.round(num(it.p)*10)/10,f:Math.round(num(it.f)*10)/10,c:Math.round(num(it.c)*10)/10}));
   if(!setDay(date,d))return;
+  saveDish(m.items,'file');
   const kcal=m.items.reduce((a,x)=>a+Math.round(num(x.kcal)),0);
   S.sel=date;syncDates();switchTab('today');render();
   const label=m.items.length>1?m.items.length+' поз.':m.items[0].name;
@@ -2458,8 +2522,14 @@ document.addEventListener('click',ev=>{
     const name=$('#m-name').value.trim(); const p=num($('#m-p').value),f=num($('#m-f').value),c=num($('#m-c').value);
     let k=num($('#m-kcal').value); if(!k)k=p*4+f*9+c*4;
     if(!name){toast('Напиши название');return} if(!(k>0)){toast('Укажи калории или БЖУ');return}
-    if(addFoods([{name,grams:num($('#m-grams').value),kcal:k,p,f,c}]))
-      ['#m-name','#m-grams','#m-kcal','#m-p','#m-f','#m-c'].forEach(s=>$(s).value='');
+    const it={name,grams:num($('#m-grams').value),kcal:k,p,f,c};
+    if(addFoods([it])){saveDish([it],'manual');['#m-name','#m-grams','#m-kcal','#m-p','#m-f','#m-c'].forEach(s=>$(s).value='')}
+  }
+  else if(a==='dish-add')addDish(b.dataset.id,b.dataset.x);
+  else if(a==='dish-del'){
+    const L=dishes(),i=L.findIndex(d=>d.id===b.dataset.id);if(i<0)return;
+    const rm=L[i],nl=L.slice();nl.splice(i,1);setDoc('dishes',{items:nl});renderDishes();
+    toast('Удалено из моих блюд: '+rm.n,()=>{const c=dishes().slice();c.splice(Math.min(i,c.length),0,rm);setDoc('dishes',{items:c});renderDishes()});
   }
   else if(a==='del-food'){
     const d=clone(day(S.sel)), i=d.foods.findIndex(f=>f.id===b.dataset.id); if(i<0)return;
