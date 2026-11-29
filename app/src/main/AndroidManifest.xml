@@ -14,6 +14,8 @@
 
     <!-- Barcode lookup in Open Food Facts and photo estimates with an API key -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- opens the system dialog to uninstall this app (the user confirms it there) -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />

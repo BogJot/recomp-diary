@@ -413,6 +413,14 @@ details.ex[open] summary{border-bottom:1px solid var(--line)}
 .seg{display:grid;grid-template-columns:repeat(var(--segs,4),1fr);background:var(--sunk);border-radius:12px;padding:4px;gap:4px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:9px 2px;font-weight:700;font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .seg button{font-size:12px}
+.extra-btns{display:flex;flex-direction:column;gap:8px}
+.extra-btns .btn{justify-content:flex-start;gap:10px;min-height:52px;font-size:16px}
+.extra-del{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.extra-del.armed{background:var(--warn);color:#fff;border-color:var(--warn)}
+#torch-btn[aria-pressed="true"]{background:#ffd54a;color:#1a1a1a;border-color:#ffd54a;box-shadow:0 0 22px rgba(255,213,74,.55)}
+#fart-btn.boom{animation:fartShake .45s}
+@keyframes fartShake{0%,100%{transform:none}20%{transform:translateX(-4px) rotate(-1.5deg)}40%{transform:translateX(4px) rotate(1.5deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@media (prefers-reduced-motion:reduce){#fart-btn.boom{animation:none}}
 .dish-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .dish{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .dish-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
@@ -804,6 +812,16 @@ details.route summary{cursor:pointer;list-style-position:inside}
       <p class="note" id="sync-err" style="color:var(--warn)" hidden></p>
     </div>
 
+    <div class="card" id="extra-card">
+      <h2>Кнопки</h2>
+      <div class="extra-btns">
+        <button class="btn extra-del" data-act="uninstall" id="uninstall-btn"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span id="uninstall-l">Удалить приложение</span></button>
+        <button class="btn" data-act="torch" id="torch-btn" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M8 3h8v4l-2 3v11h-4V10L8 7z"/><path d="M8 7h8"/><circle cx="12" cy="14" r="1"/></svg><span id="torch-l">Фонарик</span></button>
+        <button class="btn" data-act="fart" id="fart-btn"><svg class="i" viewBox="0 0 24 24"><path d="M5 15c2-3 5-3 7 0s5 3 7 0"/><path d="M7 9c1-1.5 2.5-1.5 3.5 0M13.5 9c1-1.5 2.5-1.5 3.5 0"/><path d="M4 20c1-1 2-1 3 0M10.5 20c1-1 2-1 3 0M17 20c1-1 2-1 3 0"/></svg><span>Пук</span></button>
+      </div>
+      <p class="note" id="extra-note"></p>
+    </div>
+
     <p class="note" id="store-note" style="padding:0 2px"></p>
   </section>
 </div>
@@ -1135,7 +1153,7 @@ function toast(msg,undo){
 }
 
 /* ---------- render ---------- */
-function render(){renderSync();renderToday();renderWorkouts();renderProgress();renderGoalInfo();renderApp();renderStore();renderCharts();pushStatus()}
+function render(){renderSync();renderExtra();renderToday();renderWorkouts();renderProgress();renderGoalInfo();renderApp();renderStore();renderCharts();pushStatus()}
 
 function renderStore(){
   if(NATIVE&&S.ver==null){S.ver=bridge('appVersion')||''}
@@ -2370,6 +2388,72 @@ function addBarcodeFood(){
   $('#bc-box').hidden=true;bcStatus('',false);$('#bc-code').value='';S.bc=null;
 }
 
+/* ---------- extra buttons: uninstall, torch, fart ---------- */
+const EXTRA={armT:0,ac:null};
+function renderExtra(){
+  $('#uninstall-btn').hidden=!NATIVE;
+  const torch=NATIVE&&bridge('hasTorch')===true;
+  $('#torch-btn').hidden=!torch;
+  $('#extra-note').textContent=NATIVE
+    ?'«Удалить приложение» откроет системное окно удаления, подтверждать нужно там. Вместе с приложением удалятся все записи на этом телефоне'+(SY&&SY.on?', но их копия останется на твоём Google Диске.':'. Если не хочешь их потерять, сначала включи синхронизацию.')
+    :'Удаление приложения и фонарик работают только в приложении на телефоне.';
+}
+function disarmUninstall(){clearTimeout(EXTRA.armT);EXTRA.armT=0;$('#uninstall-btn').classList.remove('armed');$('#uninstall-l').textContent='Удалить приложение'}
+function onUninstall(){
+  if(!EXTRA.armT){
+    $('#uninstall-btn').classList.add('armed');$('#uninstall-l').textContent='Точно? Нажми ещё раз';
+    EXTRA.armT=setTimeout(disarmUninstall,4000);return;
+  }
+  disarmUninstall();bridge('uninstallApp');
+}
+window.__onUninstallError=function(){toast('Не получилось открыть удаление. Удали приложение через настройки телефона.')};
+window.__onTorch=function(on,why){
+  const b=$('#torch-btn');b.setAttribute('aria-pressed',String(!!on));$('#torch-l').textContent=on?'Фонарик включён':'Фонарик';
+  if(why==='busy')toast('Фонарик сейчас занят камерой');
+};
+function onTorch(){
+  const r=bridge('toggleTorch');
+  if(r==='error'){toast('Не получилось включить фонарик');return}
+  window.__onTorch(r==='on');
+}
+// a synthesised fart: a buzzing low tone with a wobble and flutter, a bit of noise, falling pitch; every one is different
+function fart(){
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC){toast('Звук не поддерживается');return}
+  const ctx=EXTRA.ac||(EXTRA.ac=new AC());
+  if(ctx.state==='suspended')ctx.resume();
+  const R=(a,b)=>a+Math.random()*(b-a);
+  const t0=ctx.currentTime+0.02,dur=R(0.35,1.3),base=R(48,95);
+  const out=ctx.createGain();out.gain.value=0.9;out.connect(ctx.destination);
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(R(380,700),t0);lp.frequency.exponentialRampToValueAtTime(R(180,320),t0+dur);lp.Q.value=R(4,9);
+  const env=ctx.createGain();
+  env.gain.setValueAtTime(0.0001,t0);env.gain.exponentialRampToValueAtTime(1,t0+R(0.015,0.05));
+  env.gain.setValueAtTime(1,t0+dur*R(0.45,0.75));env.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  lp.connect(env);env.connect(out);
+  // voice
+  const osc=ctx.createOscillator();osc.type='sawtooth';
+  osc.frequency.setValueAtTime(base*R(1.1,1.5),t0);osc.frequency.exponentialRampToValueAtTime(base*R(0.6,0.9),t0+dur);
+  const wob=ctx.createOscillator(),wobG=ctx.createGain();wob.frequency.value=R(5,16);wobG.gain.value=base*R(0.12,0.35);wob.connect(wobG);wobG.connect(osc.frequency);
+  const amp=ctx.createGain();amp.gain.value=0.55;
+  const fl=ctx.createOscillator(),flG=ctx.createGain();fl.type='square';fl.frequency.setValueAtTime(R(16,34),t0);fl.frequency.linearRampToValueAtTime(R(10,22),t0+dur);flG.gain.value=R(0.25,0.45);fl.connect(flG);flG.connect(amp.gain);
+  osc.connect(amp);amp.connect(lp);
+  // air
+  const n=Math.ceil(ctx.sampleRate*(dur+0.05)),buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const ns=ctx.createBufferSource();ns.buffer=buf;
+  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=R(160,320);bp.Q.value=R(0.8,2);
+  const nG=ctx.createGain();nG.gain.value=R(0.15,0.4);ns.connect(bp);bp.connect(nG);nG.connect(lp);
+  // sometimes a squeaky ending
+  if(Math.random()<0.35){
+    const sq=ctx.createOscillator(),sqG=ctx.createGain(),ts=t0+dur*0.7;sq.type='triangle';
+    sq.frequency.setValueAtTime(base*2.2,ts);sq.frequency.exponentialRampToValueAtTime(base*R(3,4.5),t0+dur);
+    sqG.gain.setValueAtTime(0.0001,ts);sqG.gain.exponentialRampToValueAtTime(0.35,ts+0.04);sqG.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    sq.connect(sqG);sqG.connect(out);sq.start(ts);sq.stop(t0+dur+0.05);
+  }
+  [osc,wob,fl,ns].forEach(x=>{x.start(t0);x.stop(t0+dur+0.05)});
+  const b=$('#fart-btn');b.classList.remove('boom');void b.offsetWidth;b.classList.add('boom');
+  return dur;
+}
+
 /* ---------- 365 days ---------- */
 const Y365={year:new Date().getFullYear()};
 function workoutCount(){let n=0;dayIds().forEach(id=>{n+=day(id).workouts.length});return n}
@@ -2499,6 +2583,9 @@ document.addEventListener('click',ev=>{
   else if(a==='sync-now'){syncNow(true)}
   else if(a==='sync-off'){syDisconnect()}
   else if(a==='rc-cat'){RCV.cat=b.dataset.c;RCV.sub='all';RCV.q='';$('#rc-search').value='';renderRecipes()}
+  else if(a==='uninstall')onUninstall();
+  else if(a==='torch')onTorch();
+  else if(a==='fart')fart();
   else if(a==='y365-open'){openY365()}
   else if(a==='y365-close'){closeY365()}
   else if(a==='y365-prev'){Y365.year--;renderY365()}

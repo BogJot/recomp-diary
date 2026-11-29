@@ -6,6 +6,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -257,6 +259,63 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (pageReady) callJs("window.__onResume && window.__onResume()")
+    }
+
+    override fun onDestroy() {
+        // the torch was switched on from the app: do not leave it burning when the app is closed
+        if (torchOn) setTorch(false)
+        torchCallback?.let { cameraManager()?.unregisterTorchCallback(it) }
+        super.onDestroy()
+    }
+
+    // ----- torch -----
+
+    private var torchOn = false
+    private var torchCallback: CameraManager.TorchCallback? = null
+
+    private fun cameraManager(): CameraManager? = getSystemService(CAMERA_SERVICE) as? CameraManager
+
+    private fun torchCameraId(): String? {
+        val cm = cameraManager() ?: return null
+        return try {
+            val ids = cm.cameraIdList.filter {
+                cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
+            ids.firstOrNull {
+                cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+            } ?: ids.firstOrNull()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun setTorch(on: Boolean): Boolean {
+        val cm = cameraManager() ?: return false
+        val id = torchCameraId() ?: return false
+        if (torchCallback == null) {
+            val cb = object : CameraManager.TorchCallback() {
+                override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                    if (cameraId != id) return
+                    torchOn = enabled
+                    callJs("window.__onTorch && window.__onTorch($enabled)")
+                }
+
+                override fun onTorchModeUnavailable(cameraId: String) {
+                    if (cameraId != id) return
+                    torchOn = false
+                    callJs("window.__onTorch && window.__onTorch(false, 'busy')")
+                }
+            }
+            torchCallback = cb
+            cm.registerTorchCallback(cb, null)
+        }
+        return try {
+            cm.setTorchMode(id, on)
+            torchOn = on
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun callJs(script: String) {
@@ -623,6 +682,34 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun lookupBarcode(code: String) {
             lookupAndReport(code)
+        }
+
+        // ----- extras in the profile -----
+
+        @JavascriptInterface
+        fun hasTorch(): Boolean = torchCameraId() != null
+
+        @JavascriptInterface
+        fun toggleTorch(): String {
+            val want = !torchOn
+            return if (setTorch(want)) (if (want) "on" else "off") else "error"
+        }
+
+        @JavascriptInterface
+        fun uninstallApp() {
+            runOnUiThread {
+                val uri = Uri.parse("package:$packageName")
+                try {
+                    startActivity(Intent(Intent.ACTION_DELETE, uri))
+                } catch (_: Exception) {
+                    // no uninstall dialog: open the app's page in system settings instead
+                    try {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
+                    } catch (_: Exception) {
+                        callJs("window.__onUninstallError && window.__onUninstallError()")
+                    }
+                }
+            }
         }
     }
 
